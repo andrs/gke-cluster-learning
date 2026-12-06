@@ -156,24 +156,35 @@ sudo systemctl enable docker
 ---
 
 ## 3. Install kubeadm, kubelet, and kubectl on the hosts
-**Repeat these steps on the controller and on each worker.** Adds the Kubernetes apt repository, lists the available kubeadm versions, installs version `1.18.6-00` of kubelet, kubeadm and kubectl, and holds them.
+**Repeat these steps on the controller and on each worker.** Adds the Kubernetes apt repository for the latest minor release (`v1.37`), lists the available kubeadm versions, installs the latest version of kubelet, kubeadm and kubectl (1.37.3 at the time of writing), and holds them so they are not upgraded automatically.
 
 ```bash
 gcloud compute ssh controller
-# Add GPG key
-curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo apt-key add -
+# Add GPG key (latest minor release: v1.37)
+sudo mkdir -p -m 755 /etc/apt/keyrings
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 # Add Kubernetes apt repository
 cat <<EOF | sudo tee /etc/apt/sources.list.d/kubernetes.list
-deb https://apt.kubernetes.io/ kubernetes-xenial main
+deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /
 EOF
 # Get Kubernetes apt repository data
 sudo apt-get update
 # List available versions of kubeadm
 apt-cache madison kubeadm
-# Install selected version (here 1.18.6-00)
-sudo apt-get install -y kubelet=1.18.6-00 kubeadm=1.18.6-00 kubectl=1.18.6-00
+# Install the latest version available in the repository
+sudo apt-get install -y kubelet kubeadm kubectl
 sudo apt-mark hold kubelet kubeadm kubectl
 ```
+
+**Expected result:** `kubeadm version` reports v1.37.x.
+
+> ℹ️ **Updated from the original example:** the original commands installed `1.18.6-00` from `apt.kubernetes.io` with a key from `packages.cloud.google.com`. Both repositories have been shut down. The packages now come from `pkgs.k8s.io`, which has one repository per minor version: to move to a newer minor release later, change `v1.37` in both URLs. The deprecated `apt-key` is replaced by a keyring file.
+
+> 🚩 **Review: other steps in this chapter were written for Kubernetes 1.18 and are not changed here.** Check them before running this version:
+> - **Container runtime (section 2):** Kubernetes 1.24 removed built-in Docker Engine support (dockershim). kubelet 1.37 needs a CRI runtime such as containerd. The `containerd.io` package installed with Docker CE has its CRI plugin disabled by default. You must enable it and set `SystemdCgroup = true`.
+> - **Host OS (sections 1.4 and 1.5):** the VMs use Ubuntu 18.04 (`ubuntu-1804-lts`), which is end-of-life and uses cgroup v1. Recent kubelet versions refuse to start on cgroup v1 by default, so use a current Ubuntu LTS image.
+> - **Calico (section 4.3):** the `docs.projectcalico.org/manifests/calico.yaml` URL is from an old Calico release. Use a Calico version that supports Kubernetes 1.37.
+> - **Chapter 15** upgrades the cluster from 1.18 to 1.19. Those exact steps no longer apply to a 1.37 cluster.
 
 ---
 

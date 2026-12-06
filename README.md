@@ -69,7 +69,7 @@ These are the requirements that come up in the chapters themselves:
 - 🐳 **A container registry account** (optional): only needed for the private-registry exercises in Chapter 11.
 - 🧠 **Basic Linux and shell skills**: SSH to VMs (`gcloud compute ssh`), `apt`, `systemctl`, and editing files.
 
-> ℹ️ The chapters use these versions: Kubernetes **1.18.6** (upgraded to **1.19.0** in Ch. 15), with **kubectl v1.36.6** on the dev machine (Ch. 03), Ubuntu **18.04** hosts, Docker CE **19.03**, Metrics Server **v0.3.7**, ingress-nginx **v0.34.1**, and Helm **v3.3.0**. Some of these versions and APIs (for example `extensions/v1beta1` Ingress) are outdated, so expect differences on current clusters.
+> ℹ️ The chapters use these versions: Kubernetes **1.37** (latest release, installed from `pkgs.k8s.io` in Ch. 01; the Ch. 15 upgrade examples still target **1.18 → 1.19**), with **kubectl v1.36.6** on the dev machine (Ch. 03), Ubuntu **18.04** hosts, Docker CE **19.03**, Metrics Server **v0.3.7**, ingress-nginx **v0.34.1**, and Helm **v3.3.0**. Some of these versions and APIs (for example `extensions/v1beta1` Ingress) are outdated, so expect differences on current clusters.
 
 ---
 
