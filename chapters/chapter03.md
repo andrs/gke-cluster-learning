@@ -9,7 +9,7 @@ Pick the instructions for your operating system. All three install kubectl `v1.3
 
 > ℹ️ **Updated from the original example:** the original commands installed `v1.18.6` from `storage.googleapis.com/kubernetes-release`. That bucket no longer receives new releases, so the URLs now use `dl.k8s.io`. The `--short` flag was removed from `kubectl version` in v1.28, so the check is now `kubectl version --client`.
 
-> ⚠️ **Version skew:** kubectl is supported only within one minor version of the API server. The Chapter 01 cluster runs Kubernetes 1.18, so kubectl v1.36.6 is far outside that range. Most everyday commands still work, but some examples in later chapters (for example `--record`, `--serviceaccount` on `kubectl run`, `--delete-local-data`, and `extensions/v1beta1` Ingress) were removed or changed in newer kubectl versions and will fail or behave differently.
+> ℹ️ **Version skew:** kubectl is supported within one minor version of the API server. The Chapter 01 cluster now installs Kubernetes 1.37, so kubectl v1.36.6 is within the supported range. Some examples in later chapters still use flags or APIs that newer kubectl versions removed or changed (for example `--record`, `--serviceaccount` on `kubectl run`, `--delete-local-data`, and `extensions/v1beta1` Ingress). Those examples will fail or behave differently.
 
 ### 1.1 Linux
 ```bash
