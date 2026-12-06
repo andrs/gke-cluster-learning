@@ -6,6 +6,20 @@ A cluster is upgraded in two phases: first the control plane nodes, then the wor
 
 > ⚠️ **Which cluster are you on?** Sections 1–5 are for the **kubeadm cluster from Chapter 01**, which has VMs named `controller`, `worker-0`, and so on. On the **GKE cluster** created by `gke-installation.sh` (`andres-gke`), Google runs the control plane, so there is no `controller` VM and `kubeadm` is not used. Running `gcloud compute ssh controller` there fails with `The resource '.../instances/controller' was not found`. For GKE, use [Section 6](#6-upgrading-a-gke-cluster) instead.
 
+**Names used in this chapter:**
+
+| What | kubeadm cluster (Sections 1–5) | GKE cluster (Section 6) |
+|---|---|---|
+| Control plane | VM `controller` | managed by Google (no VM) |
+| Worker nodes | VMs `worker-0`, `worker-1` | `gke-andres-gke-default-pool-<id>-<suffix>` (from `kubectl get nodes`) |
+| etcd Pod | `etcd-controller` | none |
+| Zone | `us-west1-c` (Chapter 01) | `europe-southwest1-a` |
+| Node pool | — | `default-pool` |
+| kubectl context | from the merged kubeconfig (Chapter 03) | `andres-gke` |
+| SSH firewall rule | — | `andres-gke-allow-iap-ssh` (IAP range `35.235.240.0/20`) |
+
+To see which VMs exist in the current project: `gcloud compute instances list`.
+
 ---
 
 ## 1. Upgrade the controller
@@ -163,9 +177,12 @@ gcloud container clusters describe $CLUSTER_NAME --zone $ZONE \
 gcloud container get-server-config --zone $ZONE \
   --flatten="channels" --filter="channels.channel=REGULAR" \
   --format="yaml(channels.channel,channels.defaultVersion,channels.validVersions)"
+gcloud container operations list --zone $ZONE --sort-by=~startTime --limit=5
 kubectl get nodes
 ```
-**Expected result:** the current control plane and node versions (for example `1.36.4-gke.2377003`) and the versions you can upgrade to. Pick a target from `validVersions`. It can be at most one minor version above the current one.
+**Expected result:** the current control plane and node versions (for example `1.36.6-gke.1146000`) and the versions you can upgrade to. Pick a target from `validVersions`. It can be at most one minor version above the current one.
+
+> ℹ️ If `gcloud container clusters list` shows `RECONCILING`, or `operations list` shows an `UPGRADE_MASTER` or `UPGRADE_NODES` operation as `RUNNING`, an auto-upgrade is already in progress. Wait for it to finish before you start a manual upgrade.
 
 ### 6.2 Upgrade the control plane
 Takes the place of Sections 1.1–1.3. There's no node to drain. The API server may be briefly unavailable on a zonal cluster.
@@ -185,10 +202,10 @@ gcloud container clusters upgrade $CLUSTER_NAME --zone $ZONE \
   --node-pool $NODE_POOL
 kubectl get nodes -w
 ```
-**Expected result:** the nodes are replaced one by one (new names, `SchedulingDisabled` during the drain). At the end, every node shows the new version.
+**Expected result:** the nodes are replaced one by one. Each old node shows `Ready,SchedulingDisabled` while it drains. A replaced node can keep the same name, so look at the `VERSION` column and a reset `AGE` rather than the name. At the end, every node shows the new version.
 
 ### 6.4 Node maintenance (drain, SSH, uncordon)
-Takes the place of Section 3. Node names come from `kubectl get nodes`. The nodes are private (no external IP), so SSH has to go through IAP. `gke-installation.sh` creates the matching firewall rule.
+Takes the place of Section 3. Node names come from `kubectl get nodes`. The nodes are private (no external IP), so SSH has to go through IAP. `gke-installation.sh` creates the matching firewall rule, `andres-gke-allow-iap-ssh`.
 
 ```bash
 export NODENAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
