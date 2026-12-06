@@ -4,6 +4,8 @@ A cluster is upgraded in two phases: first the control plane nodes, then the wor
 
 **Placeholder:** `$NODENAME` is the name of the node you are maintaining.
 
+> ⚠️ **Which cluster are you on?** Sections 1–5 are for the **kubeadm cluster from Chapter 01**, which has VMs named `controller`, `worker-0`, and so on. On the **GKE cluster** created by `gke-installation.sh` (`andres-gke`), Google runs the control plane, so there is no `controller` VM and `kubeadm` is not used. Running `gcloud compute ssh controller` there fails with `The resource '.../instances/controller' was not found`. For GKE, use [Section 6](#6-upgrading-a-gke-cluster) instead.
+
 ---
 
 ## 1. Upgrade the controller
@@ -138,3 +140,70 @@ sudo kubeadm init \
   --apiserver-cert-extra-sans=$KUBERNETES_PUBLIC_ADDRESS \
   --ignore-preflight-errors=DirAvailable--var-lib-etcd
 ```
+
+---
+
+## 6. Upgrading a GKE cluster
+This is the GKE version of Sections 1–5, for the `andres-gke` cluster created by `gke-installation.sh`. The upgrade still happens in two phases, control plane first and then the nodes, but `gcloud` does the work instead of `kubeadm`. GKE moves nodes up one minor version at a time and cordons, drains, and replaces each node for you.
+
+**Variables:**
+
+```bash
+export CLUSTER_NAME=andres-gke
+export ZONE=europe-southwest1-a
+export NODE_POOL=default-pool
+```
+
+> ℹ️ The cluster is on the `regular` release channel with `--enable-autoupgrade`, so GKE also upgrades it automatically. Manual upgrades are optional, and you can only pick versions that the channel offers.
+
+### 6.1 Check the current and available versions
+```bash
+gcloud container clusters describe $CLUSTER_NAME --zone $ZONE \
+  --format="table(currentMasterVersion,currentNodeVersion,releaseChannel.channel)"
+gcloud container get-server-config --zone $ZONE \
+  --flatten="channels" --filter="channels.channel=REGULAR" \
+  --format="yaml(channels.channel,channels.defaultVersion,channels.validVersions)"
+kubectl get nodes
+```
+**Expected result:** the current control plane and node versions (for example `1.36.4-gke.2377003`) and the versions you can upgrade to. Pick a target from `validVersions`. It can be at most one minor version above the current one.
+
+### 6.2 Upgrade the control plane
+Takes the place of Sections 1.1–1.3. There's no node to drain. The API server may be briefly unavailable on a zonal cluster.
+
+```bash
+export TARGET_VERSION=<version from 6.1>
+gcloud container clusters upgrade $CLUSTER_NAME --zone $ZONE \
+  --master --cluster-version $TARGET_VERSION
+```
+**Expected result:** `Upgrading andres-gke...done.` `gcloud container clusters describe` shows the new `currentMasterVersion`. The nodes still show the old version.
+
+### 6.3 Upgrade the nodes
+Takes the place of Sections 1.4 and 2. GKE upgrades the nodes one at a time (surge upgrade): it creates a new node, cordons and drains an old one, and deletes it. Leave out `--cluster-version` to match the control plane version.
+
+```bash
+gcloud container clusters upgrade $CLUSTER_NAME --zone $ZONE \
+  --node-pool $NODE_POOL
+kubectl get nodes -w
+```
+**Expected result:** the nodes are replaced one by one (new names, `SchedulingDisabled` during the drain). At the end, every node shows the new version.
+
+### 6.4 Node maintenance (drain, SSH, uncordon)
+Takes the place of Section 3. Node names come from `kubectl get nodes`. The nodes are private (no external IP), so SSH has to go through IAP. `gke-installation.sh` creates the matching firewall rule.
+
+```bash
+export NODENAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+kubectl drain $NODENAME --ignore-daemonsets --delete-emptydir-data
+gcloud compute ssh $NODENAME --zone $ZONE --tunnel-through-iap
+kubectl uncordon $NODENAME
+```
+**Expected result:** the node shows `Ready,SchedulingDisabled` after the drain and `Ready` after the uncordon.
+
+> ℹ️ On current kubectl, `--delete-local-data` has been renamed to `--delete-emptydir-data`. GKE nodes run Container-Optimized OS, which is updated by node upgrades and not by `apt`.
+
+### 6.5 Backup and restore
+Takes the place of Sections 4–5. On GKE, etcd and the cluster CA are managed by Google. There's no `etcd-controller` Pod, and you can't take or restore an etcd snapshot. To back up workloads and persistent volumes, use **Backup for GKE**, or export your manifests (for example with `kubectl get -o yaml` or from Git).
+
+```bash
+kubectl get pods -n kube-system | grep etcd || echo "No etcd Pod: control plane is managed by GKE"
+```
+**Expected result:** `No etcd Pod: control plane is managed by GKE`.

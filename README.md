@@ -53,7 +53,7 @@ By working through the chapters, you will practice how to:
 | 12 | [Persistent Volumes](chapters/chapter12.md) | [`chapter12.sh`](chapters/chapter12.sh) | NFS PV with Filestore, PVCs, auto-provisioned volumes on GKE |
 | 13 | [Multi-container Pod Design Patterns](chapters/chapter13.md) | [`chapter13.sh`](chapters/chapter13.sh) | Init, sidecar, adapter, and ambassador containers *(concepts only, no commands)* |
 | 14 | [Observability](chapters/chapter14.md) | [`chapter14.sh`](chapters/chapter14.sh) | Events, debugging in containers and Services, logging, monitoring |
-| 15 | [Upgrading the Cluster](chapters/chapter15.md) | [`chapter15.sh`](chapters/chapter15.sh) | kubeadm upgrade of the controller and workers, OS maintenance, etcd backup and restore |
+| 15 | [Upgrading the Cluster](chapters/chapter15.md) | [`chapter15.sh`](chapters/chapter15.sh) | kubeadm upgrade of the controller and workers, OS maintenance, etcd backup and restore, GKE upgrades |
 | 16 | [Command-Line Tools](chapters/chapter16.md) | [`chapter16.sh`](chapters/chapter16.sh) | kubectl reference, Helm, Kustomize |
 
 ---

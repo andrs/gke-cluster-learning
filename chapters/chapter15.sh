@@ -8,6 +8,9 @@
 #
 # Placeholders (replace them with values from your environment; nothing is guessed here):
 #   $NODENAME is the name of the node you are maintaining.
+#
+# Sections 1-5 are for the kubeadm cluster from Chapter 01 (nodes "controller", "worker-0").
+# On the GKE cluster from gke-installation.sh there is no "controller" node: use section 6 below.
 
 if [[ "${1:-}" != "--run" ]]; then
   echo "Reference script: copy the commands one at a time (see chapter15.md)."
@@ -51,3 +54,13 @@ kubectl exec -it -n kube-system etcd-controller \
    --key /etc/kubernetes/pki/etcd/ca.key"
 # Copies the snapshot from the etcd Pod to the current directory.
 kubectl cp -n kube-system etcd-controller:snapshot.db snapshot.db
+
+# ----- 6. Upgrading a GKE cluster (andres-gke) -----
+# Prerequisite (not kubectl): control plane and node pool upgraded with
+# gcloud container clusters upgrade (chapter15.md, 6.2 and 6.3).
+kubectl get nodes
+
+# ----- 6.4 Node maintenance on GKE -----
+# NODENAME must be a GKE node name from `kubectl get nodes`. SSH goes through IAP (chapter15.md, 6.4).
+kubectl drain $NODENAME --ignore-daemonsets --delete-emptydir-data
+kubectl uncordon $NODENAME
