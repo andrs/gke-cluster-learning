@@ -1,7 +1,7 @@
 # GKE Standard Cluster `andres-gke` — Command Runbook
 
-Source: *Kubernetes – Preparing for the CKA and CKAD Certifications* (P. Martin, 2021), Chapters 1–4.
-The book builds a **kubeadm** cluster on Compute Engine VMs: 1 controller VM, 2 worker VMs, Docker, Calico.
+Based on the CKA exam-preparation kubeadm lab in Chapters 01–04 of this repository (`chapters/`).
+That lab builds a **kubeadm** cluster on Compute Engine VMs: 1 controller VM, 2 worker VMs, Docker, Calico.
 This runbook does the same job on **GKE Standard**. Google manages the control plane, so the Docker, kubeadm, and Calico steps are not needed.
 
 | Item | Value |
@@ -9,7 +9,7 @@ This runbook does the same job on **GKE Standard**. Google manages the control p
 | Mode | GKE Standard, zonal |
 | Region / Zone | `europe-southwest1` (Madrid) / `europe-southwest1-a` |
 | Cluster | `andres-gke` |
-| Nodes | 2 × `e2-standard-2` (the book's `worker-0` and `worker-1`) |
+| Nodes | 2 × `e2-standard-2` (the kubeadm lab's `worker-0` and `worker-1`) |
 | Networking | VPC-native, private nodes, Dataplane V2 (replaces Calico) |
 | Security | Workload Identity Federation, Shielded Nodes, least-privilege node SA, authorized networks on the control plane endpoint |
 
@@ -79,14 +79,14 @@ gcloud compute networks subnets create "${SUBNET}" \
   --secondary-range=pods=10.244.0.0/16,services=10.96.0.0/20 \
   --enable-private-ip-google-access
 ```
-- `10.240.0.0/24`: node IPs, as in the book.
-- `pods=10.244.0.0/16`: the pod CIDR the book passes to `kubeadm init --pod-network-cidr`.
+- `10.240.0.0/24`: node IPs, as in the kubeadm lab.
+- `pods=10.244.0.0/16`: the pod CIDR the kubeadm lab passes to `kubeadm init --pod-network-cidr`.
 - `services=10.96.0.0/20`: ClusterIP range (4,096 Services).
 - `--enable-private-ip-google-access`: private nodes can reach Google APIs, such as Artifact Registry and Cloud Logging, without public IPs.
 
 ### 2.3 Firewall: SSH to nodes through IAP only
-GKE creates the internal node, pod, and control-plane rules itself, so the book's `allow-internal` rule is not needed.
-The book's `allow-external` rule (`tcp:22,tcp:6443` from `0.0.0.0/0`) is replaced by two narrower controls: IAP-only SSH below, and **authorized networks** on the API endpoint (step 4).
+GKE creates the internal node, pod, and control-plane rules itself, so the kubeadm lab's `allow-internal` rule is not needed.
+The kubeadm lab's `allow-external` rule (`tcp:22,tcp:6443` from `0.0.0.0/0`) is replaced by two narrower controls: IAP-only SSH below, and **authorized networks** on the API endpoint (step 4).
 ```bash
 gcloud compute firewall-rules create "${CLUSTER_NAME}-allow-iap-ssh" \
   --network="${NETWORK}" \
@@ -98,7 +98,7 @@ gcloud compute firewall-rules create "${CLUSTER_NAME}-allow-iap-ssh" \
 - `35.235.240.0/20` is Google's IAP TCP-forwarding range. Port 22 is never exposed to the internet.
 
 ### 2.4 Cloud Router + Cloud NAT (egress for private nodes)
-This replaces the book's public IPs on the VMs. Private nodes need NAT to pull public images such as `nginx` from Docker Hub.
+This replaces the kubeadm lab's public IPs on the VMs. Private nodes need NAT to pull public images such as `nginx` from Docker Hub.
 ```bash
 gcloud compute routers create "${CLUSTER_NAME}-router" \
   --network="${NETWORK}" \
@@ -123,7 +123,7 @@ gcloud compute routers nats describe "${CLUSTER_NAME}-nat" \
 
 ---
 
-## 3. Least-privilege node service account  *(replaces the book's `--scopes compute-rw,...`)*
+## 3. Least-privilege node service account  *(replaces the kubeadm lab's `--scopes compute-rw,...`)*
 
 ```bash
 gcloud iam service-accounts create "${NODE_SA_NAME}" \
@@ -187,14 +187,14 @@ gcloud container clusters create "${CLUSTER_NAME}" \
 
 | Flag | Why |
 |---|---|
-| `--release-channel=regular` | Google picks and upgrades the version. The book pinned `1.18.6-00`, which is long past end of life. |
-| `--num-nodes=2` | Number of nodes **per zone**. With a single zone this matches the book's 2 workers. |
-| `--machine-type=e2-standard-2` | The book's `n1-standard-1` (1 vCPU) is too small for GKE system pods. The book even needed `--ignore-preflight-errors=NumCPU`. |
+| `--release-channel=regular` | Google picks and upgrades the version. The kubeadm lab pinned `1.18.6-00`, which is long past end of life. |
+| `--num-nodes=2` | Number of nodes **per zone**. With a single zone this matches the kubeadm lab's 2 workers. |
+| `--machine-type=e2-standard-2` | The kubeadm lab's `n1-standard-1` (1 vCPU) is too small for GKE system pods. The kubeadm lab even needed `--ignore-preflight-errors=NumCPU`. |
 | `--image-type=COS_CONTAINERD` | Container-Optimized OS with containerd. This replaces Ubuntu 18.04 + Docker. |
 | `--enable-ip-alias` + secondary range names | VPC-native cluster. Pod IPs come from `10.244.0.0/16`. |
 | `--enable-private-nodes` / `--master-ipv4-cidr` | Nodes get no public IPs. The `/28` holds the control-plane peering range. |
-| `--enable-master-authorized-networks` | Only `${MY_IP}` can reach the public API endpoint. This replaces the book's `tcp:6443` open to `0.0.0.0/0`. |
-| `--enable-dataplane-v2` | eBPF networking (Cilium) with NetworkPolicy enforcement. This replaces the book's `kubectl apply -f calico.yaml`. |
+| `--enable-master-authorized-networks` | Only `${MY_IP}` can reach the public API endpoint. This replaces the kubeadm lab's `tcp:6443` open to `0.0.0.0/0`. |
+| `--enable-dataplane-v2` | eBPF networking (Cilium) with NetworkPolicy enforcement. This replaces the kubeadm lab's `kubectl apply -f calico.yaml`. |
 | `--workload-pool` / `--workload-metadata=GKE_METADATA` | Workload Identity Federation: Kubernetes SAs map to IAM, and the node metadata server is concealed from pods. |
 | `--shielded-*` | Secure Boot and integrity monitoring on the nodes. |
 
@@ -229,7 +229,7 @@ gke-gcloud-auth-plugin --version
 ```
 
 ### 5.2 Get the kubeconfig
-This one command replaces the book's `gcloud compute scp controller:~/.kube/config`, the `sed` of the IP address, and the `KUBECONFIG=... kubectl config view --merge --flatten` merge.
+This one command replaces the kubeadm lab's `gcloud compute scp controller:~/.kube/config`, the `sed` of the IP address, and the `KUBECONFIG=... kubectl config view --merge --flatten` merge.
 ```bash
 gcloud container clusters get-credentials "${CLUSTER_NAME}" \
   --zone="${ZONE}" \
@@ -237,7 +237,7 @@ gcloud container clusters get-credentials "${CLUSTER_NAME}" \
 ```
 - It writes or merges a context named `gke_${PROJECT_ID}_${ZONE}_${CLUSTER_NAME}` into `~/.kube/config`. No admin client certificate is stored on disk.
 
-### 5.3 Rename and switch the context  *(book: `sed -i 's/kubernetes/cka/'` + `use-context`)*
+### 5.3 Rename and switch the context  *(kubeadm lab: `sed -i 's/kubernetes/cka/'` + `use-context`)*
 ```bash
 kubectl config get-contexts
 kubectl config rename-context "gke_${PROJECT_ID}_${ZONE}_${CLUSTER_NAME}" "${CLUSTER_NAME}"
@@ -286,7 +286,7 @@ sudo systemctl status kubelet
 sudo journalctl -u kubelet --no-pager | tail -50
 exit
 ```
-- The book's `ls /etc/kubernetes/manifests/` has no GKE equivalent, because the control-plane static pods are not on your nodes.
+- The kubeadm lab's `ls /etc/kubernetes/manifests/` has no GKE equivalent, because the control-plane static pods are not on your nodes.
 
 ---
 
@@ -407,4 +407,4 @@ gcloud compute networks list --filter="name=${NETWORK}"
 - **IP ranges:** the secondary ranges cannot be changed after the cluster is created. `10.244.0.0/16` allows about 256 nodes with the default 110 pods per node (/24 per node).
 - **Autopilot (not used here):** no SSH to nodes, no node pools or machine types to manage, and Dataplane V2, Workload Identity, and Shielded Nodes are always on. Sections 6.3 and 3 would not apply.
 - **Credentials hygiene:** a service-account JSON key (`hackathonmarch18th-*.json`) sits in `/home/ubuntu/src`. Do **not** use it for this runbook. Use `gcloud auth login` for humans and Workload Identity Federation for workloads. Delete or rotate that key if it is no longer needed: `gcloud iam service-accounts keys list --iam-account=<SA_EMAIL>`, then `gcloud iam service-accounts keys delete <KEY_ID> --iam-account=<SA_EMAIL>`.
-- **Book steps intentionally omitted** (managed by GKE): static IP for the controller, VM creation, Docker install, kubeadm/kubelet/kubectl apt install on hosts, `kubeadm init`, the `admin.conf` copy, Calico, `kubeadm join`/`token list`/`token create`, the `openssl` CA hash, and `ls /etc/kubernetes/manifests/`.
+- **kubeadm lab steps intentionally omitted** (managed by GKE): static IP for the controller, VM creation, Docker install, kubeadm/kubelet/kubectl apt install on hosts, `kubeadm init`, the `admin.conf` copy, Calico, `kubeadm join`/`token list`/`token create`, the `openssl` CA hash, and `ls /etc/kubernetes/manifests/`.

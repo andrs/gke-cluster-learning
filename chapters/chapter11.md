@@ -14,11 +14,11 @@ Every request to Kubernetes is first **authenticated**, as a normal user or a se
 
 ---
 
-## 1. Normal user authentication: client certificate (p. 116–120)
+## 1. Normal user authentication: client certificate
 **Prerequisite:** an API server started with `--client-ca-file=/etc/kubernetes/pki/ca.crt` (the kubeadm default).
 
 ### 1.1 User: create a private key and a CSR
-The CSR is generated from a `csr.cnf` configuration file shown in the source (`CN = user`, `O = company`).
+The CSR is generated from a `csr.cnf` configuration file shown in the original example (`CN = user`, `O = company`).
 
 ```bash
 # Create a private key
@@ -61,7 +61,7 @@ kubectl get csr user-csr -o jsonpath='{.status.certificate}' | base64 --decode >
 ```
 **Expected result:** the CSR condition goes from `Pending` to `Approved,Issued`.
 
-> ⚠️ **Review:** in the source, the line `user-csr` after each `kubectl get certificatesigningrequests.certificates.k8s.io` and the `| base64 --decode > user.crt` part of the last command are printed on separate lines with no `\`. They are joined here as single commands; confirm this is what you intend.
+> ⚠️ **Review:** in the original example, the line `user-csr` after each `kubectl get certificatesigningrequests.certificates.k8s.io` and the `| base64 --decode > user.crt` part of the last command are printed on separate lines with no `\`. They are joined here as single commands; confirm this is what you intend.
 
 ### 1.3 Admin: build the user's kubeconfig
 A kubeconfig has three parts: the cluster (server and CA) written with `config set-cluster`, the user credentials with `config set-credentials`, and the context with `config set-context` / `use-context`. The cluster details are read from the admin's current kubeconfig.
@@ -106,14 +106,14 @@ kubectl --kubeconfig=userconfig get pods
 
 ---
 
-## 2. Normal user authentication: HTTP basic auth (p. 121–124)
+## 2. Normal user authentication: HTTP basic auth
 **Prerequisite:** the API server started with `--basic-auth-file=<file>`.
 
 ### 2.1 Create the password file and restart the API server
 Writes the line `password,user,uid` to `/etc/kubernetes/pki/basic-auth` on the controller. Then add `--basic-auth-file=/etc/kubernetes/pki/basic-auth` to the `kube-apiserver` command in `/etc/kubernetes/manifests/kube-apiserver.yaml` and check that the API server restarted (its `AGE` resets).
 
 ```bash
-echo mypassword,pmartin,pmartin | \
+echo mypassword,cka-user,cka-user | \
    sudo tee /etc/kubernetes/pki/basic-auth
 sudo chmod 600 /etc/kubernetes/pki/basic-auth
 kubectl get pods -n kube-system kube-apiserver-controller
@@ -128,9 +128,9 @@ CLUSTER_NAME=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].nam
 kubectl --kubeconfig=userconfig config set-cluster $CLUSTER_NAME \
    --server=$CLUSTER_ENDPOINT \
    --certificate-authority=cluster.crt --embed-certs
-USER_NAME=pmartin
+USER_NAME=cka-user
 kubectl --kubeconfig=userconfig config set-credentials $USER_NAME \
-   --username=pmartin --password=mypassword
+   --username=cka-user --password=mypassword
 kubectl --kubeconfig=userconfig config set-context default \
    --cluster=$CLUSTER_NAME \
    --user=$USER_NAME \
@@ -142,8 +142,8 @@ kubectl --kubeconfig=userconfig config use-context default
 ```bash
 kubectl create clusterrole nodes-read \
    --verb=get,list,watch --resource=nodes
-kubectl create clusterrolebinding pmartin-nodes-read \
-   --clusterrole=nodes-read --user=pmartin
+kubectl create clusterrolebinding cka-user-nodes-read \
+   --clusterrole=nodes-read --user=cka-user
 kubectl --kubeconfig=userconfig get nodes
 kubectl --kubeconfig=userconfig get pods
 ```
@@ -153,7 +153,7 @@ kubectl --kubeconfig=userconfig get pods
 
 ---
 
-## 3. Normal user authentication: bearer token (p. 124–127)
+## 3. Normal user authentication: bearer token
 **Prerequisite:** the API server started with `--token-auth-file=<file>`.
 
 ### 3.1 Create the token file and restart the API server
@@ -198,7 +198,7 @@ kubectl --kubeconfig=userconfig get pods
 
 ---
 
-## 4. Service account authentication (p. 127–131)
+## 4. Service account authentication
 Service accounts are managed by the Kubernetes API and authenticate with JSON Web Tokens. When a service account is created, the Token controller creates a Secret holding the API server's CA, a signed token, and the namespace. That Secret is mounted into Pods that use the account, under `/var/run/secrets/kubernetes.io/serviceaccount/`.
 
 ### 4.1 Create a service account and grant it node read access
@@ -217,7 +217,7 @@ kubectl create clusterrolebinding default-kubectl-nodes-read
    --clusterrole=nodes-read --serviceaccount=default:kubectl
 ```
 
-> 🚩 **Flagged for review `[unclear in PDF]`:** the last command is printed over two lines **without** a `\` line continuation. Run as shown, the shell treats the second line as a separate (invalid) command. The command is kept exactly as in the source.
+> 🚩 **Flagged for review `[unclear in original]`:** the last command is printed over two lines **without** a `\` line continuation. Run as shown, the shell treats the second line as a separate (invalid) command. The command is kept exactly as in the original example.
 
 ### 4.2 Test from inside a Pod
 Runs a `bitnami/kubectl` Pod with the `kubectl` service account and opens a shell in it. The remaining commands run **inside the container**.
@@ -269,7 +269,7 @@ kubectl --kubeconfig=saconfig get pods
 
 ---
 
-## 5. Authorization (p. 131–142)
+## 5. Authorization
 Authorization is evaluated per request by modules (ABAC, RBAC, Webhook, Node, AlwaysDeny, AlwaysAllow), selected with the API server's `--authorization-mode` flag (`Node,RBAC` by default with kubeadm). The first module that allows or denies a request decides; if none has an opinion, the request is denied.
 
 ### 5.1 List resources, API groups, and verbs
@@ -279,7 +279,7 @@ kubectl api-resources -o wide
 ```
 
 ### 5.2 RBAC example: `role-read`
-A **Role** that allows `get` and `list` on all resources in the `default` namespace, bound to the user `user` (the declarative YAML is in the source). Then: requests that are authorized, requests that are denied, and cleanup. The trailing comments are the source's explanations.
+A **Role** that allows `get` and `list` on all resources in the `default` namespace, bound to the user `user` (the declarative YAML is in the original example). Then: requests that are authorized, requests that are denied, and cleanup. The trailing comments are the example explanations.
 
 ```bash
 kubectl create role role-read --verb=get,list --resource="*.*"
@@ -296,7 +296,7 @@ unset KUBECONFIG
 kubectl delete rolebinding role-read
 kubectl delete role role-read
 ```
-The source repeats `export KUBECONFIG=userconfig` to introduce the "not authorized" group. It is kept to preserve that sequence.
+The original example repeats `export KUBECONFIG=userconfig` to introduce the "not authorized" group. It is kept to preserve that sequence.
 
 ### 5.3 RBAC example: `role-create-pod`
 A Role that only allows `create` on Pods in the `default` namespace.
@@ -337,15 +337,15 @@ kubectl delete rolebinding cluster-role-read
 kubectl delete role cluster-role-read
 ```
 
-> ⚠️ **Review:** the cleanup commands delete a **`rolebinding`** and a **`role`** named `cluster-role-read`, but this example created a **`clusterrolebinding`** and a **`clusterrole`**. As written in the source, they would not find those objects. Kept unchanged.
+> ⚠️ **Review:** the cleanup commands delete a **`rolebinding`** and a **`role`** named `cluster-role-read`, but this example created a **`clusterrolebinding`** and a **`clusterrole`**. As written in the original example, they would not find those objects. Kept unchanged.
 
 ---
 
-## 6. Security contexts (p. 143–147)
+## 6. Security contexts
 Security contexts can be set for the whole Pod (`PodSecurityContext`) or per container (`SecurityContext`). If a field is set at both levels, the container value wins.
 
 ### 6.1 Users and groups (Pod level)
-**Prerequisite:** the source's `box` Deployment with `runAsNonRoot: true`, `runAsUser: 1000`, `runAsGroup: 1001`, `supplementalGroups: [1002, 1003]`. Run these commands **inside the container** to check the process and file ownership.
+**Prerequisite:** the example `box` Deployment with `runAsNonRoot: true`, `runAsUser: 1000`, `runAsGroup: 1001`, `supplementalGroups: [1002, 1003]`. Run these commands **inside the container** to check the process and file ownership.
 
 ```bash
 ps -o pid,user,group,comm
@@ -354,7 +354,7 @@ id
 ```
 **Expected result:** processes run as user `1000`, group `1001`; `/tmp/ready` is owned by `1000:1001`; `id` prints `uid=1000 gid=1001 groups=1002,1003`.
 
-> ⚠️ **Review:** the source manifest's container command is `sh`, `c`, ... (p. 144). That is probably meant to be `-c`; check it before applying.
+> ⚠️ **Review:** the original example manifest's container command is `sh`, `c`, .... That is probably meant to be `-c`; check it before applying.
 
 ### 6.2 Sysctls
 Inside a container, setting a kernel parameter fails with a `Read-only file system` error. Instead, set it in the Pod spec under `securityContext.sysctls`. Only safe sysctls are allowed by default; to allow others, start the kubelet with `--allowed-unsafe-sysctls`.
@@ -369,10 +369,10 @@ kubelet --allowed-unsafe-sysctls 'comma-separated list of sysctls'
 
 ---
 
-## 7. Network policies (p. 147–152)
+## 7. Network policies
 By default, traffic between Pods is unrestricted. A `NetworkPolicy` (fields `podSelector`, `policyTypes`, `ingress`, `egress`) limits it.
 
-**Prerequisite:** the source's three Deployments (`box-deployment` with busybox, `httpd-deployment`, `nginx-deployment`) and the two Services `httpd-service` and `nginx-service`.
+**Prerequisite:** the example three Deployments (`box-deployment` with busybox, `httpd-deployment`, `nginx-deployment`) and the two Services `httpd-service` and `nginx-service`.
 
 ### 7.1 Before any policy: both servers are reachable
 Open a shell in the box Pod, then call both Services **from inside the container**:
@@ -390,11 +390,11 @@ kubectl exec -it box-deployment-xxxxxxxxxx-yyyyy sh
 wget -q http://httpd-service -O -
 wget -q http://nginx-service -O -
 ```
-**Expected result:** no reply from either server. A second policy in the source, `netpol2`, then allows traffic to port 80 of the `app: nginx` Pods from the `app: box` Pods.
+**Expected result:** no reply from either server. A second policy in the original example, `netpol2`, then allows traffic to port 80 of the `app: nginx` Pods from the `app: box` Pods.
 
 ---
 
-## 8. Private Docker registries (p. 152–156)
+## 8. Private Docker registries
 
 ### 8.1 Create a registry Secret
 If you can log in to the registry with `docker login`, you have a `~/.docker/config.json` file and can create a Secret from it:
@@ -412,7 +412,7 @@ kubectl create secret docker-registry regcred \
    --docker-password=$DOCKER_PASSWORD \
    --docker-email=$DOCKER_EMAIL
 ```
-Reference the Secret from the Pod spec with `imagePullSecrets` (the source's `box.yaml`).
+Reference the Secret from the Pod spec with `imagePullSecrets` (the example `box.yaml`).
 
 ### 8.2 A downloaded image can be used by any Pod on that node
 Deploys `box.yaml` (with `imagePullSecrets`) and checks which node pulled the image. Then it redeploys **without** `imagePullSecrets`, with 2 replicas and `imagePullPolicy: IfNotPresent`.
@@ -456,7 +456,7 @@ docker pull yourlogin/test
 kubectl get pods -o wide
 ```
 
-> ⚠️ **Review:** the source logs in with `sudo docker login` but pulls with `docker pull` (no `sudo`). Kept unchanged.
+> ⚠️ **Review:** the original example logs in with `sudo docker login` but pulls with `docker pull` (no `sudo`). Kept unchanged.
 
 ### 8.4 Give registry credentials to kubelet
 Copies the Docker credentials created at login into a directory kubelet reads, so kubelet can pull images with them, then restarts kubelet.
@@ -466,4 +466,4 @@ cp $HOME/.docker/config.json /var/lib/kubelet/
 sudo systemctl kubelet restart
 ```
 
-> ⚠️ **Review:** `sudo systemctl kubelet restart` has the unit name and the action in the wrong order (the usual systemctl syntax is `systemctl <action> <unit>`). Also, `cp` into `/var/lib/kubelet/` is run without `sudo`. Both are kept exactly as in the source.
+> ⚠️ **Review:** `sudo systemctl kubelet restart` has the unit name and the action in the wrong order (the usual systemctl syntax is `systemctl <action> <unit>`). Also, `cp` into `/var/lib/kubelet/` is run without `sudo`. Both are kept exactly as in the original example.

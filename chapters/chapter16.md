@@ -2,21 +2,21 @@
 
 This chapter is a reference for **kubectl** (by command family), **Helm** (package manager), and **Kustomize** (manifest customization).
 
-Many kubectl entries in the source are only command **names** followed by a description, with no arguments. They are listed as printed. Most need arguments, such as a resource type or name, to do something useful.
+Many kubectl entries in the original example are only command **names** followed by a description, with no arguments. They are listed as printed. Most need arguments, such as a resource type or name, to do something useful.
 
 **Placeholders in this chapter**
 | Placeholder | Meaning |
 |---|---|
 | `podname`, `imagename` | Pod name and container image. |
 | `type/name`, `local-port`, `remote-port` | Target (Pod, workload, or Service) and ports for port-forward. |
-| `my-svc`, `pinghost`, `myhost`, `an-svc.domain.com` | Example names from the source. |
+| `my-svc`, `pinghost`, `myhost`, `an-svc.domain.com` | Example names from the original example. |
 | `my-wp-install`, `my-nginx`, `test-my-nginx` | Example Helm release and chart names. |
 
 ---
 
 ## 1. kubectl
 
-### 1.1 Shell completion (p. 193)
+### 1.1 Shell completion
 `kubectl completion` prints shell code that enables auto-completion. Source its output to turn completion on for the current shell (bash or zsh). `--help` explains how to install it permanently.
 
 ```bash
@@ -26,14 +26,14 @@ source <(kubectl completion zsh)
 kubectl completion --help
 ```
 
-### 1.2 Managing the kubeconfig file (p. 194–195)
+### 1.2 Managing the kubeconfig file
 kubectl reads credentials from `$HOME/.kube/config` by default. Use the `--kubeconfig` flag or the `KUBECONFIG` variable (a colon-separated list of files, merged in memory) to read other files. `kubectl config` has subcommands to edit clusters (`get-clusters`, `set-cluster`, `delete-cluster`), users (`set-credentials`), and contexts (`get-contexts`, `set-context`, `delete-context`, `rename-context`). It also has `set`/`unset` for any field, `current-context`, `use-context`, and `view` (with `--minify` for the current context only).
 
 ```bash
 kubectl config
 ```
 
-### 1.3 Generic commands (p. 195–196)
+### 1.3 Generic commands
 - `apply` applies YAML/JSON templates (declarative mode).
 - `get` lists resources (`-o yaml` for full definitions).
 - `delete` removes resources.
@@ -48,7 +48,7 @@ kubectl edit
 kubectl create namespace
 ```
 
-### 1.4 Creating and parameterizing workloads (p. 196–198)
+### 1.4 Creating and parameterizing workloads
 `kubectl run` deploys a workload. Most of its forms are deprecated; the remaining one runs a single-container Pod. `kubectl create deployment` creates a Deployment in its simplest form; adjust it afterwards with the `set` and `scale` commands. For both, add `--dry-run=client -o yaml` to print the manifest instead of creating it.
 
 ```bash
@@ -82,7 +82,7 @@ kubectl autoscale
 kubectl rollout
 ```
 
-### 1.5 Configuring workloads (p. 198–199)
+### 1.5 Configuring workloads
 `kubectl create configmap` takes key/value pairs from env-style files (`--from-env-file`), files or directories (`--from-file`), or literals (`--from-literal`). `kubectl create secret` has three forms:
 - `generic`, which works like `configmap`;
 - `docker-registry`, from `--from-file` or from `--docker-server` / `--docker-username` / `--docker-password` / `--docker-email` (see Chapter 11);
@@ -93,7 +93,7 @@ kubectl create configmap
 kubectl create secret
 ```
 
-### 1.6 Exposing Pods (p. 200–201)
+### 1.6 Exposing Pods
 `kubectl create service` has one form per Service type:
 - `clusterip` takes ports with `--tcp` and adds the selector `app=my-svc`, which you will probably need to edit. Use `--clusterip=x.y.z.a` for a fixed IP or `--clusterip=None` for a headless Service.
 - `nodeport` also accepts `--node-port`.
@@ -115,7 +115,7 @@ kubectl create service externalname my-svc \
 kubectl expose
 ```
 
-### 1.7 Authorization, annotations, and labels (p. 201)
+### 1.7 Authorization, annotations, and labels
 These commands create and check authorizations (see Chapter 11). `annotate` attaches tool-oriented metadata; `label` edits the labels used as selectors.
 
 ```bash
@@ -129,7 +129,7 @@ kubectl annotate
 kubectl label
 ```
 
-### 1.8 Interacting with the application (p. 202–203)
+### 1.8 Interacting with the application
 - `attach` attaches to a running process.
 - `exec` runs a new command in a container.
 - `cp` copies files between your computer and a container, using the paths `/path/to/file`, `pod:/path/to/file` or `namespace/pod:/path/to/file`, with `-c` to choose the container.
@@ -151,7 +151,7 @@ kubectl proxy
 kubectl top
 ```
 
-### 1.9 Managing clusters (p. 203–204)
+### 1.9 Managing clusters
 - `taint` edits node taints.
 - `uncordon` / `cordon` mark a node schedulable or unschedulable.
 - `drain` cordons a node and evicts its Pods.
@@ -169,7 +169,7 @@ kubectl cluster-info
 kubectl version
 ```
 
-### 1.10 Getting documentation (p. 204)
+### 1.10 Getting documentation
 - `api-versions` lists the API versions the server supports.
 - `api-resources` lists the API resources the server supports.
 - `explain` documents a resource's fields.
@@ -186,10 +186,10 @@ kubectl help
 
 ---
 
-## 2. Helm (p. 204–209)
+## 2. Helm
 Helm is a package manager for Kubernetes. Charts (packages) are stored in repositories, and the `helm` command searches, installs, upgrades, rolls back and uninstalls them.
 
-### 2.1 Install Helm v3.3.0 (p. 205–206)
+### 2.1 Install Helm v3.3.0
 Linux:
 ```bash
 curl -LO https://get.helm.sh/helm-v3.3.0-linux-amd64.tar.gz
@@ -206,20 +206,20 @@ sudo mv ./linux-amd64/helm /usr/local/bin/helm
 # Test it is working correctly
 helm version --short
 ```
-> ⚠️ **Review:** the macOS instructions download the `darwin-amd64` archive but then extract `helm-v3.3.0-linux-amd64.tar.gz` and move `./linux-amd64/helm`. Kept exactly as in the source.
+> ⚠️ **Review:** the macOS instructions download the `darwin-amd64` archive but then extract `helm-v3.3.0-linux-amd64.tar.gz` and move `./linux-amd64/helm`. Kept exactly as in the original example.
 
-Windows (unzip the file and move `helm` into your `PATH`; the source gives these steps as comments only):
+Windows (unzip the file and move `helm` into your `PATH`; the original example gives these steps as comments only):
 ```bash
 url -LO https://get.helm.sh/helm-v3.3.0-windows-amd64.zip
 # Unzip the downloaded file,
 # Move the helm binary into your PATH,
 helm version --short
 ```
-> 🚩 **Flagged for review:** the download command starts with `url` instead of `curl`. Kept exactly as in the source.
+> 🚩 **Flagged for review:** the download command starts with `url` instead of `curl`. Kept exactly as in the original example.
 
 **Expected result (all platforms):** `v3.3.0+g8a4aeec`.
 
-### 2.2 Add a repository and install a chart (p. 206)
+### 2.2 Add a repository and install a chart
 A fresh Helm install has no repositories. Add the Bitnami repository and install the WordPress chart as the release `my-wp-install`.
 
 ```bash
@@ -230,7 +230,7 @@ helm install my-wp-install bitnami/wordpress
 ```
 **Expected result:** the first `helm repo list` shows `Error: no repositories to show`; the second lists `bitnami`.
 
-### 2.3 Upgrade, history, rollback, uninstall (p. 207–208)
+### 2.3 Upgrade, history, rollback, uninstall
 ```bash
 helm upgrade my-wp-install bitnami/wordpress
 helm history my-wp-install
@@ -240,7 +240,7 @@ helm uninstall my-wp-install
 ```
 **Expected result:** after the rollback, the history shows a new revision 3, `Rollback to 1`.
 
-### 2.4 Create, package, and install your own chart (p. 208–209)
+### 2.4 Create, package, and install your own chart
 `helm create` generates a chart skeleton:
 - `Chart.yaml` holds the metadata.
 - `templates/` holds Go-templated manifests for a Deployment, Service, Ingress, ServiceAccount and HPA.
@@ -258,11 +258,11 @@ helm install test-my-nginx ./my-nginx-0.1.0.tgz
 
 ---
 
-## 3. Kustomize (p. 209–217)
+## 3. Kustomize
 Kustomize customizes manifests instead of templating them. It is useful for deploying an application to a limited number of environments. You write **base** manifests, then **overlays** that apply patches and modifiers per environment.
 
-### 3.1 Base and overlays (p. 210–214)
-**Prerequisite:** the file tree shown in the source: `base/` (`deployment.yaml`, `service.yaml`, `kustomization.yaml`), plus `dev/` and `production/` overlays (`kustomization.yaml`, `namespace.yaml`, `resources-patch.yaml`).
+### 3.1 Base and overlays
+**Prerequisite:** the file tree shown in the original example: `base/` (`deployment.yaml`, `service.yaml`, `kustomization.yaml`), plus `dev/` and `production/` overlays (`kustomization.yaml`, `namespace.yaml`, `resources-patch.yaml`).
 
 `tree .` shows the layout. `kubectl apply -k` reads the `kustomization.yaml` in the given directory, loads its resources, applies its patches and modifiers, then applies the result. `kubectl delete -k` removes the same resources.
 
@@ -275,12 +275,12 @@ kubectl delete -k .
 ```
 **Expected result:** `service/nginx created`, `deployment.apps/nginx created`.
 
-The `dev` overlay (no commands in the source) uses `bases` to build on `../base/`, adds a namespace resource, and applies modifiers (`namespace: dev`, `commonLabels: env: dev`) and a `patchesStrategicMerge` patch that adds resource requests. Other modifiers: `namePrefix`/`nameSuffix`, `commonAnnotations`, `images`, `replicas`.
+The `dev` overlay (no commands in the original example) uses `bases` to build on `../base/`, adds a namespace resource, and applies modifiers (`namespace: dev`, `commonLabels: env: dev`) and a `patchesStrategicMerge` patch that adds resource requests. Other modifiers: `namePrefix`/`nameSuffix`, `commonAnnotations`, `images`, `replicas`.
 
-> ⚠️ **Review:** the source's `dev/namespace.yaml` (p. 213) has no `apiVersion` field. Check it before applying.
+> ⚠️ **Review:** the example `dev/namespace.yaml` has no `apiVersion` field. Check it before applying.
 
-### 3.2 Rolling configuration update with `configMapGenerator` (p. 214–217)
-**Prerequisite:** the source's `deployment.yaml` (nginx serving `/usr/share/nginx/html` from the ConfigMap `static-files`), `index.html` (`version 1`), and a `kustomization.yaml` with a `configMapGenerator` for `static-files`.
+### 3.2 Rolling configuration update with `configMapGenerator`
+**Prerequisite:** the example `deployment.yaml` (nginx serving `/usr/share/nginx/html` from the ConfigMap `static-files`), `index.html` (`version 1`), and a `kustomization.yaml` with a `configMapGenerator` for `static-files`.
 
 The generator adds a hash suffix to the ConfigMap name and updates the reference in the Deployment. Changing the file content therefore creates a new ConfigMap and triggers a rolling update of the Deployment.
 

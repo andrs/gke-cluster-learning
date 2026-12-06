@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Configure kubectl access (kubeconfig context) for GKE cluster "andres-gke".
-# Equivalent of CKA book Ch. 3 "Accessing the Cluster" (scp/sed/merge/use-context) on GKE.
+# Equivalent of the CKA exam-prep Chapter 03 "Accessing the Cluster" (scp/sed/merge/use-context) on GKE.
 # Idempotent: safe to re-run.
 #
 # Usage:

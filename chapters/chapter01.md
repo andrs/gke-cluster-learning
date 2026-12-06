@@ -13,7 +13,7 @@ This chapter deploys a single-control-plane Kubernetes cluster on Google Cloud v
 
 ## 1. Provision compute resources
 
-### 1.1 Log in and set region, zone, and project (p. 1–2)
+### 1.1 Log in and set region, zone, and project
 Logs in to Google Cloud from a local terminal and sets the default region, zone, and project used by later `gcloud` commands. If you work from Google Cloud Shell, you can skip the login step.
 **Prerequisite:** a project (here `my-project`) created from the Google Cloud Console.
 
@@ -25,7 +25,7 @@ gcloud config set project my-project
 ```
 **Expected result:** each `config set` prints `Updated property [...]`.
 
-### 1.2 Create the VPC and subnet (p. 2)
+### 1.2 Create the VPC and subnet
 All machines in the cluster need full network connectivity, so a dedicated Virtual Private Cloud (VPC) hosts the cluster, with a subnet that provides the host addresses.
 
 ```bash
@@ -36,7 +36,7 @@ gcloud compute networks subnets create kubernetes \
 ```
 **Expected result:** `Created [...]` for the network `kubernetes-cluster` and the subnet `kubernetes`.
 
-### 1.3 Create firewall rules (p. 2–3)
+### 1.3 Create firewall rules
 The first rule allows internal communication (TCP, UDP, ICMP) from the host subnet `10.240.0.0/24` and the Pod network `10.244.0.0/16`. The second rule allows external SSH (22), Kubernetes API (6443), and ICMP traffic from anywhere.
 
 ```bash
@@ -52,7 +52,7 @@ gcloud compute firewall-rules create \
   --source-ranges 0.0.0.0/0
 ```
 
-### 1.4 Reserve a public IP and create the controller VM (p. 3)
+### 1.4 Reserve a public IP and create the controller VM
 Reserves a static public IP address for the controller, stores it in `PUBLIC_IP`, and creates the controller VM (Ubuntu 18.04, `n1-standard-1`, 200 GB disk, private IP `10.240.0.10`) attached to that address.
 
 ```bash
@@ -75,9 +75,9 @@ gcloud compute instances create controller \
 ```
 **Expected result:** `Instance creation in progress for [controller]`.
 
-> ⚠️ **Review:** the `--scopes` list contains spaces after the commas (`service-control, logging-write, monitoring`), exactly as printed in the source. Spaces split the value into separate shell arguments; verify before running.
+> ⚠️ **Review:** the `--scopes` list contains spaces after the commas (`service-control, logging-write, monitoring`), exactly as originally written. Spaces split the value into separate shell arguments; verify before running.
 
-### 1.5 Create the worker VMs (p. 4)
+### 1.5 Create the worker VMs
 Creates two worker VMs, `worker-0` and `worker-1`, with private IPs `10.240.0.20` and `10.240.0.21`.
 
 ```bash
@@ -96,11 +96,11 @@ done
 ```
 **Expected result:** `Instance creation in progress for [worker-0]` and `[worker-1]`.
 
-> ⚠️ **Review:** as printed in the source, this command has `-- scopes` (space after the dashes) and a space in `logging-write, monitoring`. Compare with the controller command in 1.4 before running.
+> ⚠️ **Review:** as originally written, this command has `-- scopes` (space after the dashes) and a space in `logging-write, monitoring`. Compare with the controller command in 1.4 before running.
 
 ---
 
-## 2. Install Docker on the hosts (p. 4–6)
+## 2. Install Docker on the hosts
 **Repeat these steps on the controller and on each worker.** The example connects to the controller.
 
 ### 2.1 Connect and install prerequisites
@@ -155,7 +155,7 @@ sudo systemctl enable docker
 
 ---
 
-## 3. Install kubeadm, kubelet, and kubectl on the hosts (p. 6)
+## 3. Install kubeadm, kubelet, and kubectl on the hosts
 **Repeat these steps on the controller and on each worker.** Adds the Kubernetes apt repository, lists the available kubeadm versions, installs version `1.18.6-00` of kubelet, kubeadm and kubectl, and holds them.
 
 ```bash
@@ -177,7 +177,7 @@ sudo apt-mark hold kubelet kubeadm kubectl
 
 ---
 
-## 4. Initialize the control plane node (p. 7–8)
+## 4. Initialize the control plane node
 **Run these steps on the controller only.**
 
 ### 4.1 Run kubeadm init
@@ -216,7 +216,7 @@ kubectl get nodes
 
 ---
 
-## 5. Join the workers (p. 8–9)
+## 5. Join the workers
 **Repeat on each worker.** Run the join command saved from `kubeadm init`.
 
 ```bash

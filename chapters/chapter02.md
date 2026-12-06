@@ -12,7 +12,7 @@ Each node runs **kubelet**, which makes sure the Pods assigned to the node run c
 
 ---
 
-## 1. Explore the control plane services (p. 12)
+## 1. Explore the control plane services
 
 ### 1.1 kubelet (systemd service)
 kubelet runs as a Unix service, so its status and logs are available through the usual systemd tools. Run these on a node.
@@ -34,7 +34,7 @@ kubectl logs -n kube-system etcd-controller
 
 ---
 
-## 2. Static Pod manifests (p. 13)
+## 2. Static Pod manifests
 The control plane runs inside Kubernetes thanks to **Static Pods**: Pod definitions handed directly to a kubelet service. Their manifests are in a directory on the controller.
 
 ```bash

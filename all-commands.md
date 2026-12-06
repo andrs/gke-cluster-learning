@@ -1,22 +1,21 @@
-# Kubernetes CKA / CKAD — Command Reference
+# Kubernetes CKA Exam Preparation — Command Examples
 
-Commands are listed in source order, grouped by chapter and topic, with the printed page number for each group.
+Hands-on command examples for preparing the CKA (Certified Kubernetes Administrator) exam, grouped by chapter and topic.
 Terminal prompts (`$`, `#`) are removed. Shell comments and heredocs are kept. Terminal output is omitted.
-Lines that were wrapped in the PDF are rejoined only where they clearly form one command.
-Text that is unclear or incomplete in the PDF is marked `[unclear in PDF]`.
+Commands that look unclear or incomplete are marked `[unclear in original]`.
 
 ---
 
 ## Chapter 01 — Creating a Cluster with kubeadm
 
-### Log in and set region, zone, and project (PDF page 1)
+### Log in and set region, zone, and project
 ```bash
 gcloud auth login
 gcloud config set compute/region us-west1
 gcloud config set compute/zone us-west1-c
 ```
 
-### Set project, create VPC, subnet, and firewall rules (PDF page 2)
+### Set project, create VPC, subnet, and firewall rules
 ```bash
 gcloud config set project my-project
 gcloud compute networks create kubernetes-cluster --subnet-mode custom
@@ -34,9 +33,8 @@ gcloud compute firewall-rules create \
   --network kubernetes-cluster \
   --source-ranges 0.0.0.0/0
 ```
-*(The last command continues onto page 3.)*
 
-### Reserve a public IP and create the controller VM (PDF page 3)
+### Reserve a public IP and create the controller VM
 ```bash
 gcloud compute addresses create kubernetes-controller \
   --region $(gcloud config get-value compute/region)
@@ -56,7 +54,7 @@ gcloud compute instances create controller \
     --address $PUBLIC_IP
 ```
 
-### Create the worker VMs (PDF page 4)
+### Create the worker VMs
 ```bash
 for i in 0 1; do \
   gcloud compute instances create worker-${i} \
@@ -72,7 +70,7 @@ for i in 0 1; do \
 done
 ```
 
-### Install Docker on the hosts: connect and install prerequisites (PDF page 4)
+### Install Docker on the hosts: connect and install prerequisites
 ```bash
 gcloud compute ssh controller
 # Install packages to allow apt to use a repository over HTTPS
@@ -80,7 +78,7 @@ sudo apt-get update && sudo apt-get install -y \
    apt-transport-https ca-certificates curl software-properties-common
 ```
 
-### Install Docker on the hosts: repository, packages, daemon setup (PDF page 5)
+### Install Docker on the hosts: repository, packages, daemon setup
 ```bash
 # Add Docker's official GPG key
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
@@ -110,7 +108,7 @@ EOF
 sudo mkdir -p /etc/systemd/system/docker.service.d
 ```
 
-### Restart Docker, then install kubeadm, kubelet, and kubectl (PDF page 6)
+### Restart Docker, then install kubeadm, kubelet, and kubectl
 ```bash
 # Restart docker
 sudo systemctl daemon-reload
@@ -132,7 +130,7 @@ sudo apt-get install -y kubelet=1.18.6-00 kubeadm=1.18.6-00 kubectl=1.18.6-00
 sudo apt-mark hold kubelet kubeadm kubectl
 ```
 
-### Initialize the control plane node (PDF page 7)
+### Initialize the control plane node
 ```bash
 gcloud config set compute/zone us-west1-c # or your selected zone
 KUBERNETES_PUBLIC_ADDRESS=$(gcloud compute instances describe controller \
@@ -144,7 +142,7 @@ sudo kubeadm init \
   --apiserver-cert-extra-sans=$KUBERNETES_PUBLIC_ADDRESS
 ```
 
-### Save the admin kubeconfig (PDF page 7)
+### Save the admin kubeconfig
 ```bash
 mkdir -p $HOME/.kube
 sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
@@ -152,21 +150,21 @@ sudo chown $(id -u):$(id -g) $HOME/.kube/config
 kubectl get nodes
 ```
 
-### Install the Calico Pod network add-on (PDF page 8)
+### Install the Calico Pod network add-on
 ```bash
 kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
 kubectl get pods -A
 kubectl get nodes
 ```
 
-### Join the workers (PDF page 8)
+### Join the workers
 ```bash
 sudo kubeadm join 10.240.0.10:6443 --token <token> \
   --discovery-token-ca-cert-hash sha256:<hash>
 kubeadm token list
 ```
 
-### Create a new token and compute the CA certificate hash (PDF page 9)
+### Create a new token and compute the CA certificate hash
 ```bash
 kubeadm token create
 openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt | \
@@ -178,7 +176,7 @@ openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt | \
 
 ## Chapter 02 — Control Plane Components
 
-### Explore the control plane services (PDF page 12)
+### Explore the control plane services
 ```bash
 systemctl status kubelet
 journalctl -u kubelet
@@ -187,7 +185,7 @@ kubectl describe pods -n kube-system etcd-controller
 kubectl logs -n kube-system etcd-controller
 ```
 
-### Static Pod manifests on the controller (PDF page 13)
+### Static Pod manifests on the controller
 ```bash
 gcloud compute ssh controller
 ls /etc/kubernetes/manifests/
@@ -197,32 +195,32 @@ ls /etc/kubernetes/manifests/
 
 ## Chapter 03 — Accessing the Cluster
 
-### Install kubectl on Linux (PDF page 15)
+### Install kubectl on Linux
 ```bash
-curl -LO https://storage.googleapis.com/kubernetes-release/release/v1.18.6/bin/linux/amd64/kubectl
+curl -LO https://dl.k8s.io/release/v1.36.6/bin/linux/amd64/kubectl
 chmod +x ./kubectl
 sudo mv ./kubectl /usr/local/bin/kubectl
 # Test it is working correctly
-kubectl version --client --short
+kubectl version --client
 ```
 
-### Install kubectl on macOS (PDF page 16)
+### Install kubectl on macOS
 ```bash
-curl -LO https://storage.googleapis.com/kubernetes-release/release/v1.18.6/bin/darwin/amd64/kubectl
+curl -LO https://dl.k8s.io/release/v1.36.6/bin/darwin/amd64/kubectl
 chmod +x ./kubectl
 sudo mv ./kubectl /usr/local/bin/kubectl
 # Test it is working correctly
-kubectl version --client --short
+kubectl version --client
 ```
 
-### Install kubectl on Windows (PDF page 16)
+### Install kubectl on Windows
 ```bash
-curl -LO https://storage.googleapis.com/kubernetes-release/release/v1.18.6/bin/windows/amd64/kubectl.exe
+curl -LO https://dl.k8s.io/release/v1.36.6/bin/windows/amd64/kubectl.exe
 # Move the binary into your PATH,
-kubectl version --client --short
+kubectl version --client
 ```
 
-### Get the kubeconfig and update the cluster IP (PDF page 16)
+### Get the kubeconfig and update the cluster IP
 ```bash
 gcloud compute scp controller:~/.kube/config kubeconfig
 KUBERNETES_PUBLIC_ADDRESS=$(gcloud compute instances describe controller \
@@ -231,12 +229,12 @@ KUBERNETES_PUBLIC_ADDRESS=$(gcloud compute instances describe controller \
 sed -i "s/10.240.0.10/$KUBERNETES_PUBLIC_ADDRESS/" kubeconfig
 ```
 
-### Install the kubeconfig as the default file (PDF page 17)
+### Install the kubeconfig as the default file
 ```bash
 mv -i kubeconfig $HOME/.kube/config
 ```
 
-### Rename, merge, and switch context (PDF page 18)
+### Rename, merge, and switch context
 ```bash
 sed -i 's/kubernetes/cka/' kubeconfig
 KUBECONFIG=$HOME/.kube/config:kubeconfig \
@@ -249,19 +247,19 @@ kubectl config use-context cka-admin@kubernetes
 
 ## Chapter 04 — Kubernetes Resources
 
-### Namespaces (PDF page 20)
+### Namespaces
 ```bash
 kubectl create namespace my-ns
 kubectl config set-context \
    --current --namespace=my-ns
 ```
 
-### Labels and selectors (PDF page 20)
+### Labels and selectors
 ```bash
 kubectl get pods -l app=nginx -A
 ```
 
-### Annotations (PDF page 22)
+### Annotations
 ```bash
 kubectl annotate deployments.apps nginx \
    mytool/mem-size=1G
@@ -271,23 +269,23 @@ kubectl annotate deployments.apps nginx \
 
 ## Chapter 05 — The Workloads
 
-### Run a Pod imperatively and generate its YAML template (PDF page 23)
+### Run a Pod imperatively and generate its YAML template
 ```bash
 kubectl run nginx --image=nginx
 kubectl run nginx --image=nginx --dry-run=client -o yaml
 ```
 
-### Create the Pod from a template (PDF page 24)
+### Create the Pod from a template
 ```bash
 kubectl apply -f simple.yaml
 ```
 
-### Update and rollback: create a Deployment (PDF page 31)
+### Update and rollback: create a Deployment
 ```bash
 kubectl create deployment nginx --image=nginx:1.10
 ```
 
-### Update and rollback: rollout status, history, set image, --record (PDF page 32)
+### Update and rollback: rollout status, history, set image, --record
 ```bash
 kubectl rollout status deployment nginx
 kubectl rollout history deployment nginx
@@ -297,7 +295,7 @@ kubectl set image deployment nginx nginx=nginx:1.12 --record
 kubectl rollout history deployment nginx
 ```
 
-### Update and rollback: change-cause annotation and edit (PDF page 33)
+### Update and rollback: change-cause annotation and edit
 ```bash
 kubectl set image deployment nginx nginx=nginx:1.13
 kubectl annotate deployment nginx \
@@ -307,7 +305,7 @@ kubectl rollout history deployment nginx
 kubectl edit deployment nginx
 ```
 
-### Update and rollback: verify, annotate, undo (PDF page 34)
+### Update and rollback: verify, annotate, undo
 ```bash
 kubectl describe pod -l app=nginx
 kubectl annotate deployment nginx \
@@ -318,32 +316,32 @@ kubectl rollout undo deployment nginx
 kubectl rollout history deployment nginx
 ```
 
-### Update and rollback: undo to a specific revision, list ReplicaSets (PDF page 35)
+### Update and rollback: undo to a specific revision, list ReplicaSets
 ```bash
 kubectl rollout undo deployment nginx --to-revision=3
 kubectl rollout history deployment nginx
 kubectl get replicaset
 ```
 
-### Job controller: run one Pod to completion (PDF page 39)
+### Job controller: run one Pod to completion
 ```bash
 kubectl get pods
 kubectl get jobs
 kubectl get jobs a-job -o yaml
 ```
 
-### Job controller: failing job (PDF page 40)
+### Job controller: failing job
 ```bash
 kubectl get pods
 kubectl get jobs a-job-failing -o yaml
 ```
 
-### Job controller: several Pods until one completes (PDF page 41)
+### Job controller: several Pods until one completes
 ```bash
 kubectl apply -f job-parallel.yaml && kubectl get pods -w
 ```
 
-### Job controller: several Pods until several complete (PDF page 43)
+### Job controller: several Pods until several complete
 ```bash
 kubectl apply -f job-parallel.yaml && kubectl get pods -w
 ```
@@ -352,7 +350,7 @@ kubectl apply -f job-parallel.yaml && kubectl get pods -w
 
 ## Chapter 06 — Configuring Applications
 
-### Environment variables: imperative form (PDF page 50)
+### Environment variables: imperative form
 ```bash
 kubectl run nginx --image=nginx \
   --env VAR1=value1 \
@@ -363,7 +361,7 @@ kubectl set env deployment nginx \
   --env VAR2=value2
 ```
 
-### Specific values from ConfigMaps and Secrets: imperative form (PDF page 53)
+### Specific values from ConfigMaps and Secrets: imperative form
 ```bash
 kubectl create configmap vars \
   --from-literal=var1=value1 \
@@ -381,14 +379,14 @@ kubectl set env deployment nginx \
   --keys="pass1"
 ```
 
-### All values from ConfigMaps and Secrets: imperative form (PDF page 55)
+### All values from ConfigMaps and Secrets: imperative form
 ```bash
 kubectl create configmap vars \
   --from-literal=var1=value1 \
   --from-literal=var2=value2
 ```
 
-### All values from ConfigMaps and Secrets: imperative form, continued (PDF page 56)
+### All values from ConfigMaps and Secrets: imperative form, continued
 ```bash
 kubectl create secret generic passwords \
   --from-literal=pass1=foo
@@ -399,12 +397,12 @@ kubectl set env deployment nginx \
   --from=secret/passwords
 ```
 
-### Values from Pod fields: inspect environment (PDF page 58)
+### Values from Pod fields: inspect environment
 ```bash
 kubectl exec -it nginx-xxxxxxxxxx-yyyyy bash -- -c "env | grep POD_"
 ```
 
-### Configuration file from ConfigMap: imperative form (PDF page 61)
+### Configuration file from ConfigMap: imperative form
 ```bash
 cat > nginx.conf <<EOF
 server {
@@ -419,25 +417,25 @@ EOF
 kubectl create configmap config --from-file=nginx.conf
 ```
 
-### Configuration file from Secret: imperative form (PDF page 62)
+### Configuration file from Secret: imperative form
 ```bash
 kubectl create secret generic passwords \
   --from-literal=password=foobar
 ```
 
-### Configuration file from Pod fields: list mounted files (PDF page 65)
+### Configuration file from Pod fields: list mounted files
 ```bash
 kubectl exec nginx-xxxxxxxxxx-yyyyy bash -- -c \
   'for i in /pod/metadata/*; do echo $i; cat -n $i; echo ; done'
 ```
 
-### Configuration file from container resources fields: list mounted files (PDF page 68)
+### Configuration file from container resources fields: list mounted files
 ```bash
 kubectl exec nginx-85d7c97f64-9knh9 bash -- -c \
   'for i in /resources/*/*; do echo $i; cat -n $i; echo ; done'
 ```
 
-### Configuration file from different sources: list mounted files (PDF page 71)
+### Configuration file from different sources: list mounted files
 ```bash
 kubectl exec nginx-7d797b5788-xzw79 bash -- -c \
   'for i in /config/*/*; do echo $i; cat -n $i; echo ; done'
@@ -447,25 +445,25 @@ kubectl exec nginx-7d797b5788-xzw79 bash -- -c \
 
 ## Chapter 07 — Scaling an Application
 
-### Manual scaling (PDF page 74)
+### Manual scaling
 ```bash
 kubectl create deployment nginx --image=nginx
 kubectl scale deployment nginx --replicas=4
 ```
 
-### Auto-scaling: install the Metrics Server (PDF page 74)
+### Auto-scaling: install the Metrics Server
 ```bash
 kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.3.7/components.yaml
 ```
 
-### Auto-scaling: configure and check the Metrics Server (PDF page 75)
+### Auto-scaling: configure and check the Metrics Server
 ```bash
 kubectl edit deployment metrics-server -n kube-system
 kubectl get apiservice v1beta1.metrics.k8s.io -o yaml
 kubectl top nodes
 ```
 
-### Auto-scaling: create a Deployment with a CPU request and an HPA (PDF page 76)
+### Auto-scaling: create a Deployment with a CPU request and an HPA
 ```bash
 kubectl create deployment nginx --image=nginx
 kubectl set resources --requests=cpu=0.05 deployment/nginx
@@ -473,7 +471,7 @@ kubectl autoscale deployment nginx \
 --min=1 --max=4 --cpu-percent=5
 ```
 
-### Auto-scaling: generate load and watch scaling (PDF page 77)
+### Auto-scaling: generate load and watch scaling
 ```bash
 kubectl get pods
 kubectl port-forward pod/nginx-xxxxxxxxxx-yyyyy 8084:80
@@ -489,7 +487,7 @@ kubectl get hpa nginx
 kubectl get pods
 ```
 
-### Auto-scaling: watch scale-down and HPA events (PDF page 78)
+### Auto-scaling: watch scale-down and HPA events
 ```bash
 kubectl get hpa nginx -w
 kubectl describe hpa nginx
@@ -499,42 +497,42 @@ kubectl describe hpa nginx
 
 ## Chapter 08 — Application Self-Healing
 
-### Pod without a controller: drain the node (PDF page 79)
+### Pod without a controller: drain the node
 ```bash
 kubectl run nginx --image=nginx
 kubectl get pods -o wide
 kubectl drain worker-0 --force
 ```
 
-### Pod without a controller: check and uncordon (PDF page 80)
+### Pod without a controller: check and uncordon
 ```bash
 kubectl get pods
 kubectl uncordon worker-0
 ```
 
-### Controller to the rescue: Deployment survives a drain (PDF page 80)
+### Controller to the rescue: Deployment survives a drain
 ```bash
 kubectl create deployment nginx --image=nginx
 kubectl get pods -o wide
 kubectl drain worker-0
 ```
 
-### Controller to the rescue: Pod recreated on another node (PDF page 81)
+### Controller to the rescue: Pod recreated on another node
 ```bash
 kubectl get pods -o wide
 ```
 
-### HTTP request liveness probe: Pod events (PDF page 83)
+### HTTP request liveness probe: Pod events
 ```bash
 kubectl describe pod nginx
 ```
 
-### Command liveness probe: Pod events (PDF page 85)
+### Command liveness probe: Pod events
 ```bash
 kubectl describe pod postgres
 ```
 
-### TCP connection liveness probe: Pod events (PDF page 86)
+### TCP connection liveness probe: Pod events
 ```bash
 kubectl describe pod postgres
 ```
@@ -543,7 +541,7 @@ kubectl describe pod postgres
 
 ## Chapter 09 — Scheduling Pods
 
-### Add labels to nodes (PDF page 90)
+### Add labels to nodes
 ```bash
 kubectl label node worker-0 disk=ssd
 kubectl label node worker-1 disk=ssd
@@ -553,7 +551,7 @@ kubectl label node worker-0 compute=gpu
 kubectl label node worker-2 compute=gpu
 ```
 
-### Static Pods: access the kubelet configuration through the API (PDF page 94)
+### Static Pods: access the kubelet configuration through the API
 ```bash
 kubectl proxy
 ```
@@ -563,7 +561,7 @@ curl "http://localhost:8001/api/v1/nodes/worker-0/proxy/configz" \
   | python -m json.tool
 ```
 
-### Static Pods: create, list, and delete a static Pod (PDF page 95)
+### Static Pods: create, list, and delete a static Pod
 ```bash
 gcloud compute ssh worker-0
 cat <<EOF | sudo tee /etc/kubernetes/manifests/nginx.yaml
@@ -581,31 +579,31 @@ kubectl delete pod nginx-worker-0
 kubectl get pods
 ```
 
-### Static Pods: remove the manifest (PDF page 96)
+### Static Pods: remove the manifest
 ```bash
 gcloud compute ssh worker-0
 sudo rm /etc/kubernetes/manifests/nginx.yaml
 ```
 
-### Resource requests: imperative form (PDF page 96)
+### Resource requests: imperative form
 ```bash
 kubectl create deployment nginx --image=nginx
 kubectl set resources deployment nginx \
   --requests=cpu=0.1,memory=1Gi
 ```
 
-### Running multiple schedulers: check the custom scheduler (PDF page 98)
+### Running multiple schedulers: check the custom scheduler
 ```bash
 kubectl logs scheduler-round-robin-xxxxxxxxxx-yyyyy -f
 ```
 
-### Running multiple schedulers: check Pod placement and events (PDF page 99)
+### Running multiple schedulers: check Pod placement and events
 ```bash
 kubectl get pods -o wide
 kubectl describe pod nginx-xxxxxxxxxx-yyyyy
 ```
 
-### Examine scheduler events (PDF page 100)
+### Examine scheduler events
 ```bash
 kubectl get events | grep Scheduled
 ```
@@ -614,13 +612,13 @@ kubectl get events | grep Scheduled
 
 ## Chapter 10 — Discovery and Load Balancing
 
-### Services: imperative form (PDF page 101)
+### Services: imperative form
 ```bash
 kubectl create deployment nginx --image=nginx
 kubectl expose deployment nginx --port 80
 ```
 
-### Services: list Services and test from another Pod (PDF page 102)
+### Services: list Services and test from another Pod
 ```bash
 kubectl get services
 kubectl run \
@@ -634,18 +632,18 @@ wget http://webapp -q -O -
 exit
 ```
 
-### Endpoints (PDF page 104)
+### Endpoints
 ```bash
 kubectl get endpoints nginx
 kubectl get endpoints nginx -o yaml
 ```
 
-### ClusterIP: examine resolv.conf in a container (PDF page 105)
+### ClusterIP: examine resolv.conf in a container
 ```bash
 kubectl exec -it box cat /etc/resolv.conf
 ```
 
-### Install the nginx Ingress controller (PDF page 107)
+### Install the nginx Ingress controller
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v0.34.1/deploy/static/provider/baremetal/deploy.yaml
 kubectl get services -n ingress-nginx
@@ -653,7 +651,7 @@ HTTP_PORT=32351
 HTTPS_PORT=31296
 ```
 
-### Ingress controller: firewall rule, worker IP, connectivity test (PDF page 108)
+### Ingress controller: firewall rule, worker IP, connectivity test
 ```bash
 gcloud compute firewall-rules create \
   kubernetes-cluster-allow-external-ingress \
@@ -667,7 +665,7 @@ curl http://$WORKER_IP:$HTTP_PORT
 curl -k https://$WORKER_IP:$HTTPS_PORT
 ```
 
-### Accessing applications: single-backend Ingress (PDF page 109)
+### Accessing applications: single-backend Ingress
 ```bash
 kubectl create deployment webapp --image=httpd
 kubectl expose deployment webapp --port 80
@@ -684,7 +682,7 @@ EOF
 curl http://$WORKER_IP:$HTTP_PORT/
 ```
 
-### Accessing applications: host-based multiplexing Ingress (PDF page 110)
+### Accessing applications: host-based multiplexing Ingress
 ```bash
 kubectl create deployment echo --image=kennship/http-echo
 kubectl expose deployment echo --port 3000
@@ -713,14 +711,14 @@ spec:
 EOF
 ```
 
-### Accessing applications: test by hostname (PDF page 111)
+### Accessing applications: test by hostname
 ```bash
 curl -H 'Host: echo.com' http://$WORKER_IP:$HTTP_PORT/
 curl -H 'Host: webapp.com' http://$WORKER_IP:$HTTP_PORT/
 curl -k -v -H 'Host: webapp.com' https://$WORKER_IP:$HTTPS_PORT/
 ```
 
-### HTTPS and Ingress: generate a certificate and create a TLS secret (PDF page 112)
+### HTTPS and Ingress: generate a certificate and create a TLS secret
 ```bash
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
     -out echo-ingress-tls.crt \
@@ -731,7 +729,7 @@ kubectl create secret tls echo-ingress-tls \
     --cert echo-ingress-tls.crt
 ```
 
-### HTTPS and Ingress: verify certificates per host (PDF page 113)
+### HTTPS and Ingress: verify certificates per host
 ```bash
 curl -k -v --resolve echo.com:$HTTPS_PORT:$WORKER_IP https://echo.com:$HTTPS_PORT/
 curl -k -v --resolve webapp.com:$HTTPS_PORT:$WORKER_IP https://webapp.com:$HTTPS_PORT
@@ -741,13 +739,13 @@ curl -k -v --resolve webapp.com:$HTTPS_PORT:$WORKER_IP https://webapp.com:$HTTPS
 
 ## Chapter 11 — Security
 
-### Client certificate authentication: create a private key (PDF page 116)
+### Client certificate authentication: create a private key
 ```bash
 # Create a private key
 openssl genrsa -out user.key 4096
 ```
 
-### Client certificate authentication: create the CSR and submit it (PDF page 117)
+### Client certificate authentication: create the CSR and submit it
 ```bash
 openssl req -config ./csr.cnf -new -key user.key -nodes -out user.csr
 # Write user CSR as base64 data
@@ -772,7 +770,7 @@ EOF
 cat user-csr.yaml | envsubst | kubectl apply -f -
 ```
 
-### Client certificate authentication: approve and extract the certificate (PDF page 118)
+### Client certificate authentication: approve and extract the certificate
 ```bash
 # Verify CSR resource is created
 kubectl get certificatesigningrequests.certificates.k8s.io user-csr
@@ -784,7 +782,7 @@ kubectl get certificatesigningrequests.certificates.k8s.io user-csr
 kubectl get csr user-csr -o jsonpath='{.status.certificate}' | base64 --decode > user.crt
 ```
 
-### Client certificate authentication: build the user kubeconfig (PDF page 119)
+### Client certificate authentication: build the user kubeconfig
 ```bash
 CLUSTER_ENDPOINT=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.server}')
 CLUSTER_CA=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')
@@ -803,7 +801,7 @@ kubectl --kubeconfig=userconfig config set-context default \
 kubectl --kubeconfig=userconfig config use-context default
 ```
 
-### Client certificate authentication: authorize, add private key, test (PDF page 120)
+### Client certificate authentication: authorize, add private key, test
 ```bash
 kubectl create clusterrole nodes-read \
    --verb=get,list,watch --resource=nodes
@@ -816,15 +814,15 @@ kubectl --kubeconfig=userconfig get nodes
 kubectl --kubeconfig=userconfig get pods
 ```
 
-### HTTP basic auth: create the password file and check the API server (PDF page 121)
+### HTTP basic auth: create the password file and check the API server
 ```bash
-echo mypassword,pmartin,pmartin | \
+echo mypassword,cka-user,cka-user | \
    sudo tee /etc/kubernetes/pki/basic-auth
 sudo chmod 600 /etc/kubernetes/pki/basic-auth
 kubectl get pods -n kube-system kube-apiserver-controller
 ```
 
-### HTTP basic auth: build the user kubeconfig (PDF page 122)
+### HTTP basic auth: build the user kubeconfig
 ```bash
 CLUSTER_ENDPOINT=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.server}')
 CLUSTER_CA=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')
@@ -833,12 +831,12 @@ CLUSTER_NAME=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].nam
 kubectl --kubeconfig=userconfig config set-cluster $CLUSTER_NAME \
    --server=$CLUSTER_ENDPOINT \
    --certificate-authority=cluster.crt --embed-certs
-USER_NAME=pmartin
+USER_NAME=cka-user
 kubectl --kubeconfig=userconfig config set-credentials $USER_NAME \
-   --username=pmartin --password=mypassword
+   --username=cka-user --password=mypassword
 ```
 
-### HTTP basic auth: context, authorization, and test (PDF page 123)
+### HTTP basic auth: context, authorization, and test
 ```bash
 kubectl --kubeconfig=userconfig config set-context default \
    --cluster=$CLUSTER_NAME \
@@ -847,12 +845,12 @@ kubectl --kubeconfig=userconfig config set-context default \
 kubectl --kubeconfig=userconfig config use-context default
 kubectl create clusterrole nodes-read \
    --verb=get,list,watch --resource=nodes
-kubectl create clusterrolebinding pmartin-nodes-read \
-   --clusterrole=nodes-read --user=pmartin
+kubectl create clusterrolebinding cka-user-nodes-read \
+   --clusterrole=nodes-read --user=cka-user
 kubectl --kubeconfig=userconfig get nodes
 ```
 
-### HTTP basic auth: test Pod access; bearer token: create the token file (PDF page 124)
+### HTTP basic auth: test Pod access; bearer token: create the token file
 ```bash
 kubectl --kubeconfig=userconfig get pods
 echo 22C1192A24CE822DDB2CB578BBBD8,foobar,foobar | \
@@ -860,7 +858,7 @@ echo 22C1192A24CE822DDB2CB578BBBD8,foobar,foobar | \
 sudo chmod 600 /etc/kubernetes/pki/tokens
 ```
 
-### Bearer token authentication: check the API server and build the kubeconfig (PDF page 125)
+### Bearer token authentication: check the API server and build the kubeconfig
 ```bash
 kubectl get pods -n kube-system kube-apiserver-controller
 CLUSTER_ENDPOINT=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.server}')
@@ -872,7 +870,7 @@ kubectl --kubeconfig=userconfig config set-cluster $CLUSTER_NAME \
    --certificate-authority=cluster.crt --embed-certs
 ```
 
-### Bearer token authentication: credentials, context, authorization (PDF page 126)
+### Bearer token authentication: credentials, context, authorization
 ```bash
 USER_NAME=foobar
 kubectl --kubeconfig=userconfig config set-credentials $USER_NAME \
@@ -888,13 +886,13 @@ kubectl create clusterrolebinding foobar-nodes-read \
    --clusterrole=nodes-read --user=foobar
 ```
 
-### Bearer token authentication: test (PDF page 127)
+### Bearer token authentication: test
 ```bash
 kubectl --kubeconfig=userconfig get nodes
 kubectl --kubeconfig=userconfig get pods
 ```
 
-### Service account authentication: create the account and bind a role (PDF page 128)
+### Service account authentication: create the account and bind a role
 ```bash
 # Create a service account for a kubectl pod
 kubectl create serviceaccount kubectl
@@ -909,9 +907,9 @@ kubectl create clusterrole nodes-read \
 kubectl create clusterrolebinding default-kubectl-nodes-read
    --clusterrole=nodes-read --serviceaccount=default:kubectl
 ```
-`[unclear in PDF]`: the last command has no line-continuation `\` before its second line.
+`[unclear in original]`: the last command has no line-continuation `\` before its second line.
 
-### Service account authentication: test from inside a Pod (PDF page 129)
+### Service account authentication: test from inside a Pod
 ```bash
 # Execute kubectl container with kubectl service account
 kubectl run kubectl \
@@ -928,12 +926,12 @@ kubectl get pods
 ls /var/run/secrets/kubernetes.io/serviceaccount/
 ```
 
-### Service account outside the cluster: cluster endpoint (PDF page 129)
+### Service account outside the cluster: cluster endpoint
 ```bash
 CLUSTER_ENDPOINT=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.server}')
 ```
 
-### Service account outside the cluster: build the kubeconfig (PDF page 130)
+### Service account outside the cluster: build the kubeconfig
 ```bash
 CLUSTER_CA=$(kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')
 echo -n $CLUSTER_CA | base64 -d > cluster.crt
@@ -953,7 +951,7 @@ kubectl --kubeconfig=saconfig config set-context default \
 kubectl --kubeconfig=saconfig config use-context default
 ```
 
-### Service account outside the cluster: test (PDF page 131)
+### Service account outside the cluster: test
 ```bash
 # List the nodes
 kubectl --kubeconfig=saconfig get nodes
@@ -961,12 +959,12 @@ kubectl --kubeconfig=saconfig get nodes
 kubectl --kubeconfig=saconfig get pods
 ```
 
-### Anatomy of an API server request: list resources and verbs (inline, PDF page 133)
+### Anatomy of an API server request: list resources and verbs
 ```bash
 kubectl api-resources -o wide
 ```
 
-### RBAC example role-read: imperative creation and authorized requests (PDF page 138)
+### RBAC example role-read: imperative creation and authorized requests
 ```bash
 kubectl create role role-read --verb=get,list --resource="*.*"
 kubectl create rolebinding role-read --role=role-read --user=user
@@ -978,7 +976,7 @@ export KUBECONFIG=userconfig
 kubectl get namespaces # namespaces are cluster-scope
 ```
 
-### RBAC example role-read: denied requests and cleanup (PDF page 139)
+### RBAC example role-read: denied requests and cleanup
 ```bash
 kubectl delete pods kubectl # delete not in verbs
 kubectl get pods -n kube-system # not in default namespace
@@ -987,7 +985,7 @@ kubectl delete rolebinding role-read
 kubectl delete role role-read
 ```
 
-### RBAC example role-create-pod: imperative creation, requests, cleanup (PDF page 140)
+### RBAC example role-create-pod: imperative creation, requests, cleanup
 ```bash
 kubectl create role role-create-pod --resource=pods --verb=create
 kubectl create rolebinding role-create-pod --role=role-create-pod  --user=user
@@ -1002,12 +1000,12 @@ unset KUBECONFIG
 kubectl delete rolebinding role-create-pod
 ```
 
-### RBAC example role-create-pod: delete the role (PDF page 141)
+### RBAC example role-create-pod: delete the role
 ```bash
 kubectl delete role role-create-pod
 ```
 
-### RBAC example cluster-role-read: imperative creation, requests, cleanup (PDF page 142)
+### RBAC example cluster-role-read: imperative creation, requests, cleanup
 ```bash
 kubectl create clusterrole cluster-role-read --resource="*.*" --verb=get,list
 kubectl create clusterrolebinding cluster-role-read --clusterrole=cluster-role-read --user=user
@@ -1025,54 +1023,54 @@ kubectl delete rolebinding cluster-role-read
 kubectl delete role cluster-role-read
 ```
 
-### Security contexts, Pod level: check users and groups inside the container (PDF page 144)
+### Security contexts, Pod level: check users and groups inside the container
 ```bash
 ps -o pid,user,group,comm
 ```
 
-### Security contexts, Pod level: created files and identity (PDF page 145)
+### Security contexts, Pod level: created files and identity
 ```bash
 ls -l /tmp/ready
 id
 ```
 
-### Sysctls: setting a kernel parameter from inside a container (PDF page 145)
+### Sysctls: setting a kernel parameter from inside a container
 ```bash
 sysctl -w kernel.shm_rmid_forced=1
 ```
 
-### Sysctls: allow unsafe sysctls on the kubelet (inline, PDF page 146)
+### Sysctls: allow unsafe sysctls on the kubelet
 ```bash
 kubelet --allowed-unsafe-sysctls 'comma-separated list of sysctls'
 ```
 
-### Network policies: test access from the box Pod (PDF page 150)
+### Network policies: test access from the box Pod
 ```bash
 kubectl exec -it box-deployment-xxxxxxxxxx-yyyyy sh
 wget -q http://httpd-service -O -
 wget -q http://nginx-service -O -
 ```
 
-### Network policies: test access after denying all ingress (PDF page 151)
+### Network policies: test access after denying all ingress
 ```bash
 kubectl exec -it box-deployment-xxxxxxxxxx-yyyyy sh
 wget -q http://httpd-service -O -
 wget -q http://nginx-service -O -
 ```
 
-### Private registries: log in to the registry (inline, PDF page 152)
+### Private registries: log in to the registry
 ```bash
 docker login
 ```
 
-### Private registries: Secret from a Docker config file (PDF page 152)
+### Private registries: Secret from a Docker config file
 ```bash
 kubectl create secret generic regcred \
     --from-file=.dockerconfigjson=<path/to/.docker/config.json> \
     --type=kubernetes.io/dockerconfigjson
 ```
 
-### Private registries: Secret from login information (PDF page 153)
+### Private registries: Secret from login information
 ```bash
 kubectl create secret docker-registry regcred \
    --docker-server=$DOCKER_REGISTRY_SERVER \
@@ -1081,7 +1079,7 @@ kubectl create secret docker-registry regcred \
    --docker-email=$DOCKER_EMAIL
 ```
 
-### Private registries: image reuse across Pods on the same node (PDF page 154)
+### Private registries: image reuse across Pods on the same node
 ```bash
 kubectl apply -f box.yaml
 kubectl get pods -o wide
@@ -1109,9 +1107,8 @@ spec:
         imagePullPolicy: IfNotPresent
 EOF
 ```
-*(The heredoc continues onto page 155.)*
 
-### Private registries: check Pods; pre-pull images on a node (PDF page 155)
+### Private registries: check Pods; pre-pull images on a node
 ```bash
 kubectl get pods -o wide
 gcloud compute ssh worker-1
@@ -1119,7 +1116,7 @@ sudo docker login
 docker pull yourlogin/test
 ```
 
-### Private registries: check Pods; give credentials to kubelet (PDF page 156)
+### Private registries: check Pods; give credentials to kubelet
 ```bash
 kubectl get pods -o wide
 gcloud compute ssh worker-1
@@ -1131,7 +1128,7 @@ sudo systemctl kubelet restart
 
 ## Chapter 12 — Persistent Volumes
 
-### Create an NFS volume (Filestore) and install NFS drivers on workers (PDF page 158)
+### Create an NFS volume (Filestore) and install NFS drivers on workers
 ```bash
 gcloud filestore instances create nfs-server \
    --project=$(gcloud config get-value project) \
@@ -1147,7 +1144,7 @@ sudo apt-get -y update
 sudo apt-get -y install nfs-common
 ```
 
-### Test mounting the NFS filesystem on a worker (PDF page 159)
+### Test mounting the NFS filesystem on a worker
 ```bash
 gcloud compute ssh worker-0
 sudo mkdir /mnt/nfs
@@ -1156,21 +1153,21 @@ ls /mnt/nfs
 sudo umount /mnt/nfs
 ```
 
-### Claiming a persistent volume: database logs and shared filesystem (PDF page 164)
+### Claiming a persistent volume: database logs and shared filesystem
 ```bash
 kubectl logs db-0
 kubectl exec -it box-0 sh
 ls /mnt/db-files/
 ```
 
-### Cleanup: delete the NFS volume (PDF page 165)
+### Cleanup: delete the NFS volume
 ```bash
 gcloud filestore instances delete nfs-server \
    --project=$(gcloud config get-value project) \
    --zone=$(gcloud config get-value compute/zone)
 ```
 
-### Auto-provisioned persistent volumes: create a GKE cluster and get credentials (PDF page 165)
+### Auto-provisioned persistent volumes: create a GKE cluster and get credentials
 ```bash
 gcloud beta container clusters create "kluster" \
    --project $(gcloud config get-value project) \
@@ -1186,14 +1183,14 @@ gcloud container clusters get-credentials kluster \
    --project $(gcloud config get-value project)
 ```
 
-### Auto-provisioned persistent volumes: create a PVC and check the PV (PDF page 166)
+### Auto-provisioned persistent volumes: create a PVC and check the PV
 ```bash
 kubectl apply -f auto-pvc.yaml
 kubectl get pvc
 kubectl get pv
 ```
 
-### Release the persistent volume and delete the cluster (PDF page 168)
+### Release the persistent volume and delete the cluster
 ```bash
 kubectl delete pvc disk-rwo-10g
 kubectl get pv
@@ -1212,18 +1209,18 @@ This chapter has no executable shell commands. Its examples are YAML manifests o
 
 ## Chapter 14 — Observability
 
-### Debugging at the Kubernetes level: describe a Pod (PDF page 176)
+### Debugging at the Kubernetes level: describe a Pod
 ```bash
 kubectl describe pods nginx-d9bc977d8-h66wf
 ```
 
-### Debugging at the Kubernetes level: cluster events (PDF page 177)
+### Debugging at the Kubernetes level: cluster events
 ```bash
 kubectl get events
 kubectl get events -w
 ```
 
-### Debugging inside containers (PDF page 178)
+### Debugging inside containers
 ```bash
 kubectl exec nginx-d9bc977d8-h66wf -- ls /usr/share/nginx/html
 kubectl exec -it nginx-d9bc977d8-h66wf -- bash
@@ -1231,31 +1228,31 @@ ls /usr/share/nginx/html
 exit
 ```
 
-### Debugging Services: create and expose two replicas (PDF page 178)
+### Debugging Services: create and expose two replicas
 ```bash
 kubectl create deployment nginx --image=nginx
 kubectl scale deployment/nginx --replicas=2
 kubectl expose deployment nginx --port=80
 ```
 
-### Debugging Services: examine endpoints (PDF page 179)
+### Debugging Services: examine endpoints
 ```bash
 kubectl get endpoints nginx
 kubectl describe service nginx
 ```
 
-### Debugging Services: match endpoints with Pod IPs (PDF page 180)
+### Debugging Services: match endpoints with Pod IPs
 ```bash
 kubectl get pods -l app=nginx -o wide
 ```
 
-### Logging (PDF page 180)
+### Logging
 ```bash
 kubectl logs nginx
 kubectl logs -l app=nginx --prefix
 ```
 
-### Monitoring with kubectl top (PDF page 182)
+### Monitoring with kubectl top
 ```bash
 kubectl top nodes
 kubectl top pods
@@ -1265,7 +1262,7 @@ kubectl top pods
 
 ## Chapter 15 — Upgrading the Cluster
 
-### Upgrade the controller: install the new kubeadm (PDF page 185)
+### Upgrade the controller: install the new kubeadm
 ```bash
 gcloud compute ssh controller
 sudo apt update && apt-cache policy kubeadm
@@ -1275,7 +1272,7 @@ sudo apt update && \
    kubeadm=1.19.0-00
 ```
 
-### Upgrade the controller: hold kubeadm, drain, plan (PDF page 186)
+### Upgrade the controller: hold kubeadm, drain, plan
 ```bash
 sudo apt-mark hold kubeadm
 kubeadm version -o short
@@ -1284,7 +1281,7 @@ kubectl drain controller --ignore-daemonsets \
 sudo kubeadm upgrade plan
 ```
 
-### Upgrade the controller: apply, uncordon, upgrade kubelet and kubectl (PDF page 187)
+### Upgrade the controller: apply, uncordon, upgrade kubelet and kubectl
 ```bash
 sudo kubeadm upgrade apply v1.19.0
 kubectl uncordon controller
@@ -1296,7 +1293,7 @@ sudo apt-mark hold kubelet kubectl
 kubectl get nodes
 ```
 
-### Upgrade the workers (PDF page 188)
+### Upgrade the workers
 ```bash
 kubectl drain worker-0 --ignore-daemonsets
 gcloud compute ssh worker-0
@@ -1314,19 +1311,19 @@ sudo apt-get update && \
 sudo apt-mark hold kubelet kubectl
 ```
 
-### Upgrade the workers: uncordon and verify (PDF page 189)
+### Upgrade the workers: uncordon and verify
 ```bash
 kubectl uncordon worker-0
 kubectl get nodes
 ```
 
-### Upgrading the operating system: drain and uncordon (PDF page 189)
+### Upgrading the operating system: drain and uncordon
 ```bash
 kubectl drain $NODENAME --ignore-daemonsets
 kubectl uncordon $NODENAME
 ```
 
-### Back up a cluster: etcd snapshot (PDF page 190)
+### Back up a cluster: etcd snapshot
 ```bash
 kubectl exec -it -n kube-system etcd-controller \
    sh -- -c "ETCDCTL_API=3 etcdctl snapshot save snapshot.db \
@@ -1336,7 +1333,7 @@ kubectl exec -it -n kube-system etcd-controller \
 kubectl cp -n kube-system etcd-controller:snapshot.db snapshot.db
 ```
 
-### Restore a cluster: check CA files and restore the etcd snapshot (PDF page 190)
+### Restore a cluster: check CA files and restore the etcd snapshot
 ```bash
 ls -l /etc/kubernetes/pki/
 docker run --rm \
@@ -1347,9 +1344,8 @@ docker run --rm \
    /bin/sh -c \
     "etcdctl snapshot restore /backup/snapshot.db ; mv /default.etcd/member/ /var/lib/etcd/"
 ```
-*(The `docker run` command continues onto page 191.)*
 
-### Restore a cluster: install the control plane again (PDF page 191)
+### Restore a cluster: install the control plane again
 ```bash
 gcloud config set compute/zone us-west1-c # or your selected zone
 KUBERNETES_PUBLIC_ADDRESS=$(gcloud compute instances describe controller \
@@ -1366,7 +1362,7 @@ sudo kubeadm init \
 
 ## Chapter 16 — Command-Line Tools
 
-### kubectl completion (PDF page 193)
+### kubectl completion
 ```bash
 kubectl completion
 source <(kubectl completion bash)
@@ -1374,19 +1370,19 @@ source <(kubectl completion zsh)
 kubectl completion --help
 ```
 
-### Managing the kubeconfig file (PDF page 194)
+### Managing the kubeconfig file
 ```bash
 kubectl config
 ```
 
-### Generic commands (PDF page 195)
+### Generic commands
 ```bash
 kubectl apply
 kubectl get
 kubectl delete
 ```
 
-### Generic commands, continued; creating and parameterizing workloads (PDF page 196)
+### Generic commands, continued; creating and parameterizing workloads
 ```bash
 kubectl edit
 kubectl create namespace
@@ -1396,7 +1392,7 @@ kubectl create deployment
 kubectl create deployment nginx --image=nginx
 ```
 
-### kubectl create cronjob and create job (PDF page 197)
+### kubectl create cronjob and create job
 ```bash
 kubectl create cronjob
 kubectl create cronjob pinghost --image=busybox \
@@ -1408,7 +1404,7 @@ kubectl create job pinghost --image=busybox \
 -- sh -c 'ping -c 1 myhost'
 ```
 
-### Job from a cronjob; scale, autoscale, rollout; configuring workloads (PDF page 198)
+### Job from a cronjob; scale, autoscale, rollout; configuring workloads
 ```bash
 kubectl create job pinghost --from=cronjob/pinghost
 kubectl scale
@@ -1417,12 +1413,12 @@ kubectl rollout
 kubectl create configmap
 ```
 
-### kubectl create secret (PDF page 199)
+### kubectl create secret
 ```bash
 kubectl create secret
 ```
 
-### Exposing Pods: kubectl create service (PDF page 200)
+### Exposing Pods: kubectl create service
 ```bash
 kubectl create service
 kubectl create service clusterip my-svc \
@@ -1433,7 +1429,7 @@ kubectl create service loadbalancer my-svc \
 --tcp=8084:80
 ```
 
-### ExternalName Service, expose, authorization, annotate and label (PDF page 201)
+### ExternalName Service, expose, authorization, annotate and label
 ```bash
 kubectl create service externalname my-svc \
 --external-name=an-svc.domain.com
@@ -1448,7 +1444,7 @@ kubectl annotate
 kubectl label
 ```
 
-### Interacting with the application (PDF page 202)
+### Interacting with the application
 ```bash
 kubectl attach
 kubectl exec
@@ -1459,7 +1455,7 @@ kubectl port-forward
 kubectl port-forward type/name local-port:remote-port
 ```
 
-### Interacting with the application, continued; managing clusters (PDF page 203)
+### Interacting with the application, continued; managing clusters
 ```bash
 kubectl proxy
 kubectl top
@@ -1470,7 +1466,7 @@ kubectl drain
 kubectl certificate
 ```
 
-### Managing clusters, continued; getting documentation (PDF page 204)
+### Managing clusters, continued; getting documentation
 ```bash
 kubectl cluster-info
 kubectl version
@@ -1481,7 +1477,7 @@ kubectl options
 kubectl help
 ```
 
-### Install Helm on Linux and macOS (PDF page 205)
+### Install Helm on Linux and macOS
 Linux:
 ```bash
 curl -LO https://get.helm.sh/helm-v3.3.0-linux-amd64.tar.gz
@@ -1499,7 +1495,7 @@ sudo mv ./linux-amd64/helm /usr/local/bin/helm
 helm version --short
 ```
 
-### Install Helm on Windows (PDF page 206)
+### Install Helm on Windows
 ```bash
 url -LO https://get.helm.sh/helm-v3.3.0-windows-amd64.zip
 # Unzip the downloaded file,
@@ -1507,7 +1503,7 @@ url -LO https://get.helm.sh/helm-v3.3.0-windows-amd64.zip
 helm version --short
 ```
 
-### Install charts: repositories and install (PDF page 206)
+### Install charts: repositories and install
 ```bash
 helm repo list
 helm repo add bitnami https://charts.bitnami.com/bitnami
@@ -1515,7 +1511,7 @@ helm repo list
 helm install my-wp-install bitnami/wordpress
 ```
 
-### Upgrade, history, and rollback (PDF page 207)
+### Upgrade, history, and rollback
 ```bash
 helm upgrade my-wp-install bitnami/wordpress
 helm history my-wp-install
@@ -1523,25 +1519,25 @@ helm rollback my-wp-install 1
 helm history my-wp-install
 ```
 
-### Uninstall; create your own chart (PDF page 208)
+### Uninstall; create your own chart
 ```bash
 helm uninstall my-wp-install
 helm create my-nginx
 tree my-nginx
 ```
 
-### Package and install your chart (PDF page 209)
+### Package and install your chart
 ```bash
 helm package my-nginx/
 helm install test-my-nginx ./my-nginx-0.1.0.tgz
 ```
 
-### Kustomize: example file structure (PDF page 210)
+### Kustomize: example file structure
 ```bash
 tree .
 ```
 
-### Kustomize: apply and delete the base (PDF page 212)
+### Kustomize: apply and delete the base
 ```bash
 cd base
 kubectl apply -k .
@@ -1549,7 +1545,7 @@ kubectl apply -k .
 kubectl delete -k .
 ```
 
-### Rolling configuration update: apply, inspect, update (PDF page 216)
+### Rolling configuration update: apply, inspect, update
 ```bash
 kubectl apply -k .
 kubectl get deployments.apps nginx -o jsonpath='{.spec.template.spec.volumes[0].configMap.name}'
@@ -1557,14 +1553,9 @@ echo 'version 2' > index.html
 kubectl apply -k .
 ```
 
-### Rolling configuration update: verify the new ConfigMap and rollout (PDF page 217)
+### Rolling configuration update: verify the new ConfigMap and rollout
 ```bash
 kubectl get deployments.apps nginx -o jsonpath='{.spec.template.spec.volumes[0].configMap.name}'
 kubectl rollout history deployment nginx
 ```
 
----
-
-## Appendices
-
-Appendix A (CKA 1.19 curriculum) and Appendix B (CKAD 1.18 curriculum) only map exam topics to chapters. They contain no executable commands, so they have no command sections.

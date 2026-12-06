@@ -129,6 +129,12 @@ if command -v kubectl >/dev/null; then
   kubectl config delete-context "${GKE_ENTRY}" >/dev/null 2>&1 && info "deleted context ${GKE_ENTRY}" || true
   kubectl config delete-cluster "${GKE_ENTRY}" >/dev/null 2>&1 && info "deleted cluster ${GKE_ENTRY}" || info "cluster entry not present"
   kubectl config delete-user    "${GKE_ENTRY}" >/dev/null 2>&1 && info "deleted user ${GKE_ENTRY}"    || info "user entry not present"
+  # If nothing is left, remove the file: an empty kubeconfig has "clusters: null" etc.,
+  # which gcloud cannot parse ("Invalid type for 'None'") on the next get-credentials.
+  KCFG="${KUBECONFIG:-$HOME/.kube/config}"
+  if [[ "${KCFG}" != *:* && -f "${KCFG}" && -z "$(kubectl config get-contexts -o name 2>/dev/null)" ]]; then
+    rm -f "${KCFG}" && info "kubeconfig is now empty; removed ${KCFG}"
+  fi
 fi
 
 # ---------- 8. (optional) local tools installed by the scripts ----------

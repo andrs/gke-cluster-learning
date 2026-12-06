@@ -6,7 +6,7 @@ A cluster is upgraded in two phases: first the control plane nodes, then the wor
 
 ---
 
-## 1. Upgrade the controller (p. 185–187)
+## 1. Upgrade the controller
 
 ### 1.1 Install the new kubeadm
 Shows the available kubeadm versions, installs `1.19.0-00` (the package was held in Chapter 01, hence `--allow-change-held-packages`), holds it again, and checks the version.
@@ -51,7 +51,7 @@ kubectl get nodes
 
 ---
 
-## 2. Upgrade the workers (p. 188–189)
+## 2. Upgrade the workers
 **Repeat for each worker.** Drain the node from your machine, then connect to it, upgrade kubeadm, upgrade the node configuration, and upgrade kubelet and kubectl. Finally, uncordon it from your machine.
 
 ```bash
@@ -76,7 +76,7 @@ kubectl get nodes
 
 ---
 
-## 3. Upgrade the operating system (p. 189)
+## 3. Upgrade the operating system
 Before rebooting a node for maintenance (for example a kernel or hardware upgrade), drain it. This evicts its Pods (those managed by a ReplicaSet are rescheduled elsewhere) and marks it unschedulable. After maintenance, uncordon it.
 
 ```bash
@@ -86,8 +86,8 @@ kubectl uncordon $NODENAME
 
 ---
 
-## 4. Back up a cluster (p. 190)
-After installing the cluster, back up `/etc/kubernetes/pki/ca.crt` and `/etc/kubernetes/pki/ca.key` (the source gives no command for this). Then take regular etcd snapshots: save one inside the etcd Pod and copy it to your machine.
+## 4. Back up a cluster
+After installing the cluster, back up `/etc/kubernetes/pki/ca.crt` and `/etc/kubernetes/pki/ca.key` (the original example gives no command for this). Then take regular etcd snapshots: save one inside the etcd Pod and copy it to your machine.
 
 ```bash
 kubectl exec -it -n kube-system etcd-controller \
@@ -99,11 +99,11 @@ kubectl cp -n kube-system etcd-controller:snapshot.db snapshot.db
 ```
 **Expected result:** `Snapshot saved at snapshot.db`.
 
-> ⚠️ **Review:** the certificate flags look swapped: `--cacert` points to `server.crt`, while `--cert` points to `ca.crt` and `--key` to `ca.key`. Kept exactly as in the source; verify the paths before relying on this backup.
+> ⚠️ **Review:** the certificate flags look swapped: `--cacert` points to `server.crt`, while `--cert` points to `ca.crt` and `--key` to `ca.key`. Kept exactly as in the original example; verify the paths before relying on this backup.
 
 ---
 
-## 5. Restore a cluster (p. 190–191)
+## 5. Restore a cluster
 **Prerequisites:**
 1. Reinstall the controller by following Chapter 01, **stopping before `kubeadm init`**.
 2. Copy `ca.crt` and `ca.key` into `/etc/kubernetes/pki` with the right permissions (`ca.key` readable by root only).

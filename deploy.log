@@ -1,181 +1,0 @@
-
-[1;34m==> Configuring gcloud for project hackathonmarch18th[0m
-Updated property [core/project].
-Updated property [compute/region].
-Updated property [compute/zone].
-API container.googleapis.com already enabled
-API compute.googleapis.com already enabled
-API iam.googleapis.com already enabled
-ERROR: (gcloud.services.enable) PERMISSION_DENIED: Permission denied to enable service [iap.googleapis.com]
-Help Token: AfXCFJacxRkEmYPLujmigGQbjySDZaf5idYvfkW5DJ1PV0Cg4q0e5kw6YUuUK4bsVjM0PGrEdWbhsaYSX8tvftFPibdV6qTedkDLF_HwYBXVPIIP. This command is authenticated as hackathonmarch18th@hackathonmarch18th.iam.gserviceaccount.com which is the active account specified by the [core/account] property
-- '@type': type.googleapis.com/google.rpc.PreconditionFailure
-  violations:
-  - subject: ?error_code=110002&service=serviceusage.googleapis.com&permission=serviceusage.services.enable&error_info_id=CiQwMWEyNGIzNy1jMWRlLTc5M2ItYTQ2Mi0wNGM0YzIyNGVjYmMSN3Byb2plY3RzL2hhY2thdGhvbm1hcmNoMTh0aC9zZXJ2aWNlcy9pYXAuZ29vZ2xlYXBpcy5jb20%3D&troubleshooter_url=https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId%3DCiQwMWEyNGIzNy1jMWRlLTc5M2ItYTQ2Mi0wNGM0YzIyNGVjYmMSN3Byb2plY3RzL2hhY2thdGhvbm1hcmNoMTh0aC9zZXJ2aWNlcy9pYXAuZ29vZ2xlYXBpcy5jb20%253D
-    type: googleapis.com
-- '@type': type.googleapis.com/google.rpc.ErrorInfo
-  domain: serviceusage.googleapis.com
-  metadata:
-    error_info_id: CiQwMWEyNGIzNy1jMWRlLTc5M2ItYTQ2Mi0wNGM0YzIyNGVjYmMSN3Byb2plY3RzL2hhY2thdGhvbm1hcmNoMTh0aC9zZXJ2aWNlcy9pYXAuZ29vZ2xlYXBpcy5jb20=
-    permission: serviceusage.services.enable
-    service: serviceusage.googleapis.com
-    troubleshooter_url: https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyNGIzNy1jMWRlLTc5M2ItYTQ2Mi0wNGM0YzIyNGVjYmMSN3Byb2plY3RzL2hhY2thdGhvbm1hcmNoMTh0aC9zZXJ2aWNlcy9pYXAuZ29vZ2xlYXBpcy5jb20%3D
-  reason: AUTH_PERMISSION_DENIED
-WARNING: could not enable iap.googleapis.com; SSH to nodes via IAP (Ch. 2 kubelet checks) will not work until it is enabled.
-
-[1;34m==> VPC andres-gke-vpc[0m
-Created [https://www.googleapis.com/compute/v1/projects/hackathonmarch18th/global/networks/andres-gke-vpc].
-NAME            SUBNET_MODE  BGP_ROUTING_MODE  IPV4_RANGE  GATEWAY_IPV4  INTERNAL_IPV6_RANGE
-andres-gke-vpc  CUSTOM       REGIONAL
-
-Instances on this network will not be reachable until firewall rules
-are created. As an example, you can allow all internal traffic between
-instances as well as SSH, RDP, and ICMP by running:
-
-$ gcloud compute firewall-rules create <FIREWALL_NAME> --network andres-gke-vpc --allow tcp,udp,icmp --source-ranges <IP_RANGE>
-$ gcloud compute firewall-rules create <FIREWALL_NAME> --network andres-gke-vpc --allow tcp:22,tcp:3389,icmp
-
-
-[1;34m==> Subnet andres-gke-subnet (nodes 10.240.0.0/24, pods 10.244.0.0/16, services 10.96.0.0/20)[0m
-Created [https://www.googleapis.com/compute/v1/projects/hackathonmarch18th/regions/europe-southwest1/subnetworks/andres-gke-subnet].
-NAME               REGION             NETWORK         RANGE          STACK_TYPE  IPV6_ACCESS_TYPE  INTERNAL_IPV6_PREFIX  EXTERNAL_IPV6_PREFIX
-andres-gke-subnet  europe-southwest1  andres-gke-vpc  10.240.0.0/24  IPV4_ONLY
-
-[1;34m==> Firewall andres-gke-allow-iap-ssh (SSH via IAP only)[0m
-Creating firewall...
-..Created [https://www.googleapis.com/compute/v1/projects/hackathonmarch18th/global/firewalls/andres-gke-allow-iap-ssh].
-done.
-NAME                      NETWORK         DIRECTION  PRIORITY  ALLOW   DENY  DISABLED
-andres-gke-allow-iap-ssh  andres-gke-vpc  INGRESS    1000      tcp:22        False
-
-[1;34m==> Cloud Router + Cloud NAT[0m
-Creating router [andres-gke-router]...
-.....done.
-NAME               REGION             NETWORK
-andres-gke-router  europe-southwest1  andres-gke-vpc
-Creating NAT [andres-gke-nat] in router [andres-gke-router]...
-.....done.
-
-[1;34m==> Node service account andres-gke-nodes@hackathonmarch18th.iam.gserviceaccount.com[0m
-Created service account [andres-gke-nodes].
-Service account email: andres-gke-nodes@hackathonmarch18th.iam.gserviceaccount.com
-Updated IAM policy for project [hackathonmarch18th].
-Updated IAM policy for project [hackathonmarch18th].
-
-[1;34m==> GKE cluster andres-gke (takes ~5-8 min)[0m
-WARNING: Accessing a Kubernetes Engine cluster requires the kubernetes commandline
-client [kubectl]. To install, run
-  $ gcloud components install kubectl
-
-Creating cluster andres-gke in europe-southwest1-a...
-......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................done.
-Created [https://container.googleapis.com/v1/projects/hackathonmarch18th/zones/europe-southwest1-a/clusters/andres-gke].
-To inspect the contents of your cluster, go to: https://console.cloud.google.com/kubernetes/workload_/gcloud/europe-southwest1-a/andres-gke?project=hackathonmarch18th
-CRITICAL: ACTION REQUIRED: gke-gcloud-auth-plugin, which is needed for continued use of kubectl, was not found or is not executable. Install gke-gcloud-auth-plugin for use with kubectl by following https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl#install_plugin
-kubeconfig entry generated for andres-gke.
-NAME        LOCATION             MASTER_VERSION      MASTER_IP      MACHINE_TYPE   NODE_VERSION        NUM_NODES  STATUS   STACK_TYPE
-andres-gke  europe-southwest1-a  1.36.4-gke.2377003  34.175.88.217  e2-standard-2  1.36.4-gke.2377003  2          RUNNING  IPV4
-
-[1;34m==> kubectl + gke-gcloud-auth-plugin[0m
-Reading package lists...
-Building dependency tree...
-Reading state information...
-The following NEW packages will be installed:
-  google-cloud-cli-gke-gcloud-auth-plugin kubectl
-0 upgraded, 2 newly installed, 0 to remove and 4 not upgraded.
-Need to get 129 MB of archives.
-After this operation, 430 MB of additional disk space will be used.
-Get:1 https://packages.cloud.google.com/apt cloud-sdk/main amd64 google-cloud-cli-gke-gcloud-auth-plugin amd64 594.0.1-0 [4154 kB]
-Get:2 https://packages.cloud.google.com/apt cloud-sdk/main amd64 kubectl amd64 1:594.0.1-0 [124 MB]
-dpkg-preconfigure: unable to re-open stdin: No such file or directory
-Fetched 129 MB in 2s (58.7 MB/s)
-Selecting previously unselected package google-cloud-cli-gke-gcloud-auth-plugin.
-(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 138110 files and directories currently installed.)
-Preparing to unpack .../google-cloud-cli-gke-gcloud-auth-plugin_594.0.1-0_amd64.deb ...
-Unpacking google-cloud-cli-gke-gcloud-auth-plugin (594.0.1-0) ...
-Selecting previously unselected package kubectl.
-Preparing to unpack .../kubectl_1%3a594.0.1-0_amd64.deb ...
-Unpacking kubectl (1:594.0.1-0) ...
-Setting up google-cloud-cli-gke-gcloud-auth-plugin (594.0.1-0) ...
-Setting up kubectl (1:594.0.1-0) ...
-
-Running kernel seems to be up-to-date.
-
-No services need to be restarted.
-
-No containers need to be restarted.
-
-No user sessions are running outdated binaries.
-
-No VM guests are running outdated hypervisor (qemu) binaries on this host.
-Client Version: v1.36.6-dispatcher
-Kustomize Version: v5.8.1
-Kubernetes v37.0.0-22-gb501ae55e
-
-[1;34m==> Fetching credentials and renaming context to andres-gke[0m
-Fetching cluster endpoint and auth data.
-kubeconfig entry generated for andres-gke.
-Context "gke_hackathonmarch18th_europe-southwest1-a_andres-gke" renamed to "andres-gke".
-Switched to context "andres-gke".
-NAME                                        STATUS   ROLES    AGE   VERSION               INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                             KERNEL-VERSION      CONTAINER-RUNTIME
-gke-andres-gke-default-pool-68e0da99-cgn9   Ready    <none>   60s   v1.36.4-gke.2377003   10.240.0.2    <none>        Container-Optimized OS from Google   6.12.110+ (amd64)   containerd://2.2.7
-gke-andres-gke-default-pool-68e0da99-jlhs   Ready    <none>   60s   v1.36.4-gke.2377003   10.240.0.3    <none>        Container-Optimized OS from Google   6.12.110+ (amd64)   containerd://2.2.7
-
-[1;34m==> kube-system pods[0m
-Kubernetes control plane is running at https://34.175.88.217
-GLBCDefaultBackend is running at https://34.175.88.217/api/v1/namespaces/kube-system/services/default-http-backend:http/proxy
-KubeDNS is running at https://34.175.88.217/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
-KubeDNSUpstream is running at https://34.175.88.217/api/v1/namespaces/kube-system/services/kube-dns-upstream:dns/proxy
-Metrics-server is running at https://34.175.88.217/api/v1/namespaces/kube-system/services/https:metrics-server:/proxy
-
-To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.
-NAME                                                      READY   STATUS              RESTARTS   AGE
-anetd-22b7f                                               3/3     Running             0          60s
-anetd-5twlb                                               3/3     Running             0          58s
-antrea-controller-horizontal-autoscaler-76cc9b7dc-75rf9   0/1     ContainerCreating   0          66s
-autoscaling-metrics-adapter-789cc4d74-jsblq               0/1     Terminating         0          46s
-event-exporter-gke-6b4856bcc6-f8mb6                       0/2     Init:0/1            0          2m25s
-filestore-lock-release-controller-fc8ff8f9f-l67bq         0/2     PodInitializing     0          2m15s
-filestore-node-5wwgn                                      4/4     Running             0          60s
-filestore-node-drw6v                                      0/4     PodInitializing     0          59s
-fluentbit-gke-fdvmr                                       3/3     Running             0          59s
-fluentbit-gke-ktvpt                                       3/3     Running             0          59s
-gke-metadata-server-cljp8                                 1/1     Running             0          60s
-gke-metadata-server-fbts6                                 1/1     Running             0          58s
-gke-metrics-agent-5ds9c                                   3/3     Running             0          60s
-gke-metrics-agent-v8bfn                                   3/3     Running             0          59s
-konnectivity-agent-687c787bd9-58ffx                       0/2     PodInitializing     0          104s
-konnectivity-agent-autoscaler-6585d56d6b-vnr78            0/1     ContainerCreating   0          102s
-kube-dns-85dd968f6-bdx66                                  0/2     Init:0/1            0          2m52s
-kube-dns-autoscaler-5f4bcf687b-vlx4v                      1/1     Running             0          100s
-l7-default-backend-7bcdd9b8d9-tjv9f                       0/1     ContainerCreating   0          97s
-metrics-server-v1.36.0-6d6f96987b-f2rlc                   0/1     ContainerCreating   0          76s
-metrics-server-v1.36.0-998cb4c44-kb8d6                    0/1     ContainerCreating   0          79s
-netd-979p4                                                3/3     Running             0          60s
-netd-wzqn4                                                3/3     Running             0          59s
-node-local-dns-5wjng                                      0/2     Init:0/1            0          59s
-node-local-dns-rnxck                                      0/2     Init:0/1            0          60s
-pdcsi-node-9k4z4                                          0/3     ContainerCreating   0          57s
-pdcsi-node-l9pz4                                          3/3     Running             0          58s
-
-[1;34m==> Namespace my-ns + nginx Deployment/Service + annotation[0m
-namespace/my-ns created
-Context "andres-gke" modified.
-deployment.apps/nginx created
-service/nginx created
-deployment.apps/nginx annotated
-Waiting for deployment "nginx" rollout to finish: 0 of 2 updated replicas are available...
-Waiting for deployment "nginx" rollout to finish: 1 of 2 updated replicas are available...
-deployment "nginx" successfully rolled out
-
-[1;34m==> Verification[0m
-NAME        STATUS   CURRENT_MASTER_VERSION  CURRENT_NODE_VERSION  CURRENT_NODE_COUNT  LOCATION
-andres-gke  RUNNING  1.36.4-gke.2377003      1.36.4-gke.2377003    2                   europe-southwest1-a
-NAMESPACE   NAME                     READY   STATUS    RESTARTS   AGE   IP           NODE                                        NOMINATED NODE   READINESS GATES
-my-ns       nginx-5cf8dc6bc5-d9kfw   1/1     Running   0          14s   10.244.1.4   gke-andres-gke-default-pool-68e0da99-jlhs   <none>           <none>
-my-ns       nginx-5cf8dc6bc5-hqb52   1/1     Running   0          14s   10.244.1.5   gke-andres-gke-default-pool-68e0da99-jlhs   <none>           <none>
-NAME    TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
-nginx   ClusterIP   10.96.10.249   <none>        80/TCP    14s
-{"deployment.kubernetes.io/revision":"1","kubectl.kubernetes.io/last-applied-configuration":"{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"name\":\"nginx\",\"namespace\":\"my-ns\"},\"spec\":{\"replicas\":2,\"selector\":{\"matchLabels\":{\"app\":\"nginx\"}},\"template\":{\"metadata\":{\"labels\":{\"app\":\"nginx\"}},\"spec\":{\"containers\":[{\"image\":\"nginx\",\"name\":\"nginx\",\"ports\":[{\"containerPort\":80}]}]}}}}\n","mytool/mem-size":"1G"}
-
-[1;34m==> Done. Cleanup with: ./gke-installation.sh cleanup[0m
-EXIT=0

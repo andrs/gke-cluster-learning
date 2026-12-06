@@ -5,12 +5,12 @@ A **persistent volume (PV)** is a storage resource provisioned by cluster admini
 **Placeholders**
 | Name | Meaning |
 |---|---|
-| `172.25.52.106` | IP of the Filestore instance in the source's example. Use the `ipAddresses` value from `gcloud filestore instances describe`. |
-| `auto-pvc.yaml` | The PVC manifest shown in the source (`disk-rwo-10g`, `ReadWriteOnce`, 10Gi). |
+| `172.25.52.106` | IP of the Filestore instance in the example. Use the `ipAddresses` value from `gcloud filestore instances describe`. |
+| `auto-pvc.yaml` | The PVC manifest shown in the original example (`disk-rwo-10g`, `ReadWriteOnce`, 10Gi). |
 
 ---
 
-## 1. Create an NFS persistent volume manually (p. 157–159)
+## 1. Create an NFS persistent volume manually
 
 ### 1.1 Create an NFS volume with Google Cloud Filestore
 Creates a Standard-tier Filestore instance with a 1 TB share `vol1` on the `kubernetes-cluster` network, then describes it to get its IP address.
@@ -46,14 +46,14 @@ sudo umount /mnt/nfs
 ```
 **Expected result:** `ls` shows `lost+found`.
 
-Next, the source defines the `pv-nfs` PersistentVolume (access modes RWO/ROX/RWX, 1Ti, `nfs` server and path). Access modes: **ReadWriteOnce** (read-write, one client), **ReadOnlyMany** (read-only, many clients), **ReadWriteMany** (read-write, many clients). All Pods sharing a PV must claim the same access mode.
+Next, the original example defines the `pv-nfs` PersistentVolume (access modes RWO/ROX/RWX, 1Ti, `nfs` server and path). Access modes: **ReadWriteOnce** (read-write, one client), **ReadOnlyMany** (read-only, many clients), **ReadWriteMany** (read-write, many clients). All Pods sharing a PV must claim the same access mode.
 
-> ⚠️ **Review:** in the source's `pv-nfs` manifest (p. 159), `nfs:` is indented one level deeper than the other `spec` fields. Check it before applying.
+> ⚠️ **Review:** in the example `pv-nfs` manifest, `nfs:` is indented one level deeper than the other `spec` fields. Check it before applying.
 
 ---
 
-## 2. Claim the volume and share it between Pods (p. 160–164)
-**Prerequisite:** the source's PVC `pv-rwx-500g` (`ReadWriteMany`, request 500Gi, limit 1500Gi, `storageClassName: ""`) and the two StatefulSets `pg` (postgres, `PGDATA=/var/lib/postgresql/data/db-files`) and `box` (busybox, mounting the claim at `/mnt`).
+## 2. Claim the volume and share it between Pods
+**Prerequisite:** the example PVC `pv-rwx-500g` (`ReadWriteMany`, request 500Gi, limit 1500Gi, `storageClassName: ""`) and the two StatefulSets `pg` (postgres, `PGDATA=/var/lib/postgresql/data/db-files`) and `box` (busybox, mounting the claim at `/mnt`).
 
 Check the database logs, then list the database files from the box Pod (the `ls` runs **inside the container**):
 
@@ -64,11 +64,11 @@ ls /mnt/db-files/
 ```
 **Expected result:** postgres creates a new database in `/var/lib/postgresql/data/db-files`, and the same files (`PG_VERSION`, `base`, `pg_wal`, ...) are visible from `box-0`.
 
-> ⚠️ **Review:** the source refers to the database Pod as `db-0` (inline, p. 164), but the StatefulSet is named `pg`, so its Pod is presumably `pg-0`. In the `box` StatefulSet manifest (p. 164), `volumes:` is also indented under the container. Kept unchanged; check both.
+> ⚠️ **Review:** the original example refers to the database Pod as `db-0`, but the StatefulSet is named `pg`, so its Pod is presumably `pg-0`. In the `box` StatefulSet manifest, `volumes:` is also indented under the container. Kept unchanged; check both.
 
 ---
 
-## 3. Cleanup: delete the NFS volume (p. 165)
+## 3. Cleanup: delete the NFS volume
 Persistent volumes are expensive. Delete the Filestore instance when you no longer need it.
 
 ```bash
@@ -79,7 +79,7 @@ gcloud filestore instances delete nfs-server \
 
 ---
 
-## 4. Auto-provisioned persistent volumes on GKE (p. 165–168)
+## 4. Auto-provisioned persistent volumes on GKE
 Cloud Kubernetes engines usually provide auto-provisioned PVs. On GKE, they are backed by GCE persistent disks.
 
 ### 4.1 Create a GKE cluster and get credentials
@@ -106,7 +106,7 @@ kubectl apply -f auto-pvc.yaml
 kubectl get pvc
 kubectl get pv
 ```
-**Expected result:** the PVC `disk-rwo-10g` is `Bound` with storage class `standard`, and a `pvc-...` PV of 10Gi (reclaim policy `Delete`) has been created for it. You can then use the claim from a Pod (the source's `box` StatefulSet with `claimName: disk-rwo-10g`).
+**Expected result:** the PVC `disk-rwo-10g` is `Bound` with storage class `standard`, and a `pvc-...` PV of 10Gi (reclaim policy `Delete`) has been created for it. You can then use the claim from a Pod (the example `box` StatefulSet with `claimName: disk-rwo-10g`).
 
 ### 4.3 Release the volume and delete the cluster
 Deleting the claim releases the PV, which is removed (`Delete` reclaim policy). Then remove the cluster.

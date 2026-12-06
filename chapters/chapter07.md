@@ -6,7 +6,7 @@ ReplicaSet and Deployment specs have a `replicas` field: the number of Pod repli
 
 ---
 
-## 1. Manual scaling (p. 74)
+## 1. Manual scaling
 Declaratively, you edit `spec.replicas` in the Deployment. Imperatively, `kubectl scale` sets it.
 
 ```bash
@@ -17,7 +17,7 @@ kubectl scale deployment nginx --replicas=4
 
 ---
 
-## 2. Auto-scaling (p. 74–78)
+## 2. Auto-scaling
 An HPA scales a Deployment based on the CPU usage of its current replicas. It needs the **Kubernetes Metrics Server** installed in the cluster.
 
 ### 2.1 Install and configure the Metrics Server
@@ -31,7 +31,7 @@ kubectl top nodes
 ```
 **Expected result:** the APIService status shows `all checks passed` / `Available: True`; `kubectl top nodes` lists CPU and memory usage per node.
 
-> ⚠️ **Review:** the edit snippet in the source (p. 75) prints the last flag as `- -- kubelet-preferred-address-types=InternalIP` (space after `--`), while the text on p. 74 gives `--kubelet-preferred-address-types=InternalIP`. Use the form without the space, and verify.
+> ⚠️ **Review:** the edit snippet in the original example prints the last flag as `- -- kubelet-preferred-address-types=InternalIP` (space after `--`), while the installation text gives `--kubelet-preferred-address-types=InternalIP`. Use the form without the space, and verify.
 
 ### 2.2 Create a Deployment with a CPU request and an HPA
 HPA only works if the Pods have a CPU **request**. This sets a request of `0.05` CPU, then creates an HPA that scales between 1 and 4 replicas with a 5% CPU target. The declarative equivalent is an `autoscaling/v1` HorizontalPodAutoscaler manifest.

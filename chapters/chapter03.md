@@ -4,39 +4,43 @@ The usual way to use `kubectl` is from your development machine instead of from 
 
 ---
 
-## 1. Install kubectl on your dev machine (p. 15–16)
-Pick the instructions for your operating system. All three install kubectl `v1.18.6`.
+## 1. Install kubectl on your dev machine
+Pick the instructions for your operating system. All three install kubectl `v1.36.6`.
+
+> ℹ️ **Updated from the original example:** the original commands installed `v1.18.6` from `storage.googleapis.com/kubernetes-release`. That bucket no longer receives new releases, so the URLs now use `dl.k8s.io`. The `--short` flag was removed from `kubectl version` in v1.28, so the check is now `kubectl version --client`.
+
+> ⚠️ **Version skew:** kubectl is supported only within one minor version of the API server. The Chapter 01 cluster runs Kubernetes 1.18, so kubectl v1.36.6 is far outside that range. Most everyday commands still work, but some examples in later chapters (for example `--record`, `--serviceaccount` on `kubectl run`, `--delete-local-data`, and `extensions/v1beta1` Ingress) were removed or changed in newer kubectl versions and will fail or behave differently.
 
 ### 1.1 Linux
 ```bash
-curl -LO https://storage.googleapis.com/kubernetes-release/release/v1.18.6/bin/linux/amd64/kubectl
+curl -LO https://dl.k8s.io/release/v1.36.6/bin/linux/amd64/kubectl
 chmod +x ./kubectl
 sudo mv ./kubectl /usr/local/bin/kubectl
 # Test it is working correctly
-kubectl version --client --short
+kubectl version --client
 ```
 
 ### 1.2 macOS
 ```bash
-curl -LO https://storage.googleapis.com/kubernetes-release/release/v1.18.6/bin/darwin/amd64/kubectl
+curl -LO https://dl.k8s.io/release/v1.36.6/bin/darwin/amd64/kubectl
 chmod +x ./kubectl
 sudo mv ./kubectl /usr/local/bin/kubectl
 # Test it is working correctly
-kubectl version --client --short
+kubectl version --client
 ```
 
 ### 1.3 Windows
-Download the binary, then move it into a directory in your `PATH` (the source gives this step as a comment only).
+Download the binary, then move it into a directory in your `PATH` (the original example gives this step as a comment only).
 ```bash
-curl -LO https://storage.googleapis.com/kubernetes-release/release/v1.18.6/bin/windows/amd64/kubectl.exe
+curl -LO https://dl.k8s.io/release/v1.36.6/bin/windows/amd64/kubectl.exe
 # Move the binary into your PATH,
-kubectl version --client --short
+kubectl version --client
 ```
-**Expected result (all platforms):** `Client Version: v1.18.6`.
+**Expected result (all platforms):** `Client Version: v1.36.6` (followed by the bundled Kustomize version).
 
 ---
 
-## 2. Access the cluster from the dev machine (p. 16–18)
+## 2. Access the cluster from the dev machine
 
 ### 2.1 Get the kubeconfig and point it at the public IP
 Copies the kubeconfig from the controller, then replaces the controller's private IP (`10.240.0.10`) with its public IP so the API server is reachable from your machine.
@@ -68,4 +72,4 @@ kubectl config use-context cka-admin@kubernetes
 ```
 **Expected result:** `Switched to context "cka-admin@kubernetes".`
 
-> ⚠️ **Review:** `sed -i 's/kubernetes/cka/'` has no `g` flag, so it replaces only the first occurrence of `kubernetes` on each line. The source expects the resulting context name `cka-admin@kubernetes`; check the file after running it.
+> ⚠️ **Review:** `sed -i 's/kubernetes/cka/'` has no `g` flag, so it replaces only the first occurrence of `kubernetes` on each line. The original example expects the resulting context name `cka-admin@kubernetes`; check the file after running it.

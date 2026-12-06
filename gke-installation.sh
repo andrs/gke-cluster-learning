@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GKE Standard cluster "andres-gke" in Madrid (europe-southwest1).
-# Derived from commands.md (CKA book Ch. 1-4 mapped to GKE).
+# Derived from commands.md (CKA exam-prep kubeadm lab, Chapters 01-04, mapped to GKE).
 # Idempotent: re-running skips resources that already exist.
 #
 # Usage:  ./gke-installation.sh            # deploy

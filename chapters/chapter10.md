@@ -10,7 +10,7 @@ Pods are short-lived: a Pod can be evicted at any time, and its replacement gets
 
 ---
 
-## 1. Services (p. 101–102)
+## 1. Services
 
 ### 1.1 Expose a Deployment
 `kubectl expose` creates a Service in front of the Deployment's Pods. The declarative equivalent is a `Service` manifest with `ports` and a `selector`.
@@ -21,7 +21,7 @@ kubectl expose deployment nginx --port 80
 kubectl get services
 ```
 
-> ⚠️ **Review:** the command exposes the Deployment `nginx`, which creates a Service named `nginx`. The source's sample output and the test that follows (1.2) use a Service named **`webapp`**, as in its declarative manifest (`metadata.name: webapp`, selector `app: nginx`). Make sure the Service name you test matches the one you created.
+> ⚠️ **Review:** the command exposes the Deployment `nginx`, which creates a Service named `nginx`. The example sample output and the test that follows (1.2) use a Service named **`webapp`**, as in its declarative manifest (`metadata.name: webapp`, selector `app: nginx`). Make sure the Service name you test matches the one you created.
 
 ### 1.2 Test the Service from another Pod
 Starts a long-running `busybox` Pod named `box` and opens a shell in it:
@@ -40,7 +40,7 @@ exit
 
 ---
 
-## 2. Selectors, readiness, and endpoints (p. 103–105)
+## 2. Selectors, readiness, and endpoints
 A Service sends traffic to the Pods whose labels match its `selector`, but only once a Pod is **Ready**: all its containers are ready, either because they have no `readinessProbe` or because the probe succeeds. The Endpoints controller keeps the list of effective backends in an **Endpoints** resource.
 
 ```bash
@@ -61,7 +61,7 @@ Other Service types (this section has no commands): **NodePort** opens a port (3
 
 ---
 
-## 3. Ingress (p. 106–114)
+## 3. Ingress
 An Ingress works like an Apache or nginx virtual host: it routes requests by hostname and path, so several applications can share one load balancer. Ingress resources need an **Ingress controller** installed in the cluster.
 
 ### 3.1 Install the nginx Ingress controller
@@ -73,7 +73,7 @@ kubectl get services -n ingress-nginx
 HTTP_PORT=32351
 HTTPS_PORT=31296
 ```
-The values `32351` and `31296` are from the source's example run. Use the ports shown by `kubectl get services -n ingress-nginx` (mapped to 80 and 443).
+The values `32351` and `31296` are from the example run. Use the ports shown by `kubectl get services -n ingress-nginx` (mapped to 80 and 443).
 
 ### 3.2 Open the firewall and test the controller
 The `ingress-nginx` Service is of type NodePort, so it is reachable on each worker. This adds a firewall rule for both ports, stores `worker-0`'s public IP, and tests HTTP and HTTPS.
@@ -159,7 +159,7 @@ kubectl create secret tls echo-ingress-tls \
     --key echo-ingress-tls.key \
     --cert echo-ingress-tls.crt
 ```
-Then add a `tls` section to `plex-ingress`, with `hosts: [echo.com]` and `secretName: echo-ingress-tls`. The source shows the full manifest; it has no apply command for it.
+Then add a `tls` section to `plex-ingress`, with `hosts: [echo.com]` and `secretName: echo-ingress-tls`. The original example shows the full manifest; it has no apply command for it.
 
 Check which certificate each host gets (`--resolve` maps the hostname to the worker IP):
 ```bash
@@ -168,4 +168,4 @@ curl -k -v --resolve webapp.com:$HTTPS_PORT:$WORKER_IP https://webapp.com:$HTTPS
 ```
 **Expected result:** `echo.com` gets the new `CN=echo.com; O=echo-ingress-tls` certificate; `webapp.com` still gets the fake default certificate.
 
-> ⚠️ **Review:** the source gives no command to apply the updated `plex-ingress` manifest with the `tls` section. You need to apply it before running these checks.
+> ⚠️ **Review:** the original example gives no command to apply the updated `plex-ingress` manifest with the `tls` section. You need to apply it before running these checks.

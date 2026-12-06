@@ -11,7 +11,7 @@ The scheduler watches for Pods with an empty `nodeName`, picks the best node, an
 
 ---
 
-## 1. Schedule Pods on specific nodes with labels (p. 89–92)
+## 1. Schedule Pods on specific nodes with labels
 
 ### 1.1 Add labels to nodes
 Labels two nodes with SSD disks and two with HDD disks, then labels two nodes as having GPUs.
@@ -26,7 +26,7 @@ kubectl label node worker-2 compute=gpu
 ```
 **Expected result:** `node/<name> labeled` for each command.
 
-> ⚠️ **Review:** the source's sample output after `kubectl label node worker-2 compute=gpu` reads `node/worker-1 labeled`. This is a mismatch in the source's output; the command itself labels `worker-2`.
+> ⚠️ **Review:** the example sample output after `kubectl label node worker-2 compute=gpu` reads `node/worker-1 labeled`. This is a mismatch in the example output; the command itself labels `worker-2`.
 
 ### 1.2 Add node selectors to Pods
 This step has no shell command. Set `nodeSelector` in the Pod template: `disk: ssd` makes the Pod schedulable on `worker-0` and `worker-1`, and `disk: ssd` plus `compute: gpu` restricts it to `worker-0`.
@@ -36,7 +36,7 @@ This step has no shell command either. A Pod created with `nodeName` already set
 
 ---
 
-## 2. Static Pods (p. 94–96)
+## 2. Static Pods
 Static Pods are attached directly to a kubelet. They are declared as files in the directory set by `staticPodPath` in the kubelet configuration.
 
 ### 2.1 Find the static Pod directory
@@ -81,7 +81,7 @@ sudo rm /etc/kubernetes/manifests/nginx.yaml
 
 ---
 
-## 3. Resource requests (p. 96–97)
+## 3. Resource requests
 Each time a Pod is scheduled on a node, its CPU and memory requests are subtracted from the node's available capacity. A Pod can't be scheduled on a node that has less available than it requests, so declare requests for all Pods.
 
 `kubectl set resources` sets requests imperatively. The declarative equivalent is `resources.requests` in the container spec.
@@ -95,7 +95,7 @@ kubectl set resources deployment nginx \
 
 ---
 
-## 4. Running multiple schedulers (p. 98–100)
+## 4. Running multiple schedulers
 **Prerequisite:** the example scheduler from the `feloy/scheduler-round-robin` GitHub repository, deployed following that repository's instructions. It is for demonstration only, not production.
 
 ### 4.1 Check the custom scheduler
