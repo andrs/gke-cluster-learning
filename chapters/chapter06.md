@@ -19,13 +19,9 @@ Command arguments can only be set declaratively, through the `command`/`args` fi
 `kubectl run` accepts `--env` flags. `kubectl create deployment` does not, so for a Deployment, add the variables afterwards with `kubectl set env`.
 
 ```bash
-kubectl run nginx --image=nginx \
-  --env VAR1=value1 \
-  --env VAR2=value2
+kubectl run nginx --image=nginx --env VAR1=value1 --env VAR2=value2
 kubectl create deployment nginx --image=nginx
-kubectl set env deployment nginx \
-  --env VAR1=value1 \
-  --env VAR2=value2
+kubectl set env deployment nginx --env VAR1=value1 --env VAR2=value2
 ```
 **Expected result:** `pod/nginx created`, `deployment.apps/nginx created`, `deployment.apps/nginx env updated`.
 
@@ -35,20 +31,11 @@ kubectl set env deployment nginx \
 Creates a ConfigMap `vars` and a Secret `passwords` from literal values, then uses `--from` with `--keys` to inject **only some** of their keys (`var1`, `var2`, `pass1`) as environment variables. If a referenced key does not exist, the Deployment creation fails, unless the key is marked `optional` in the declarative form.
 
 ```bash
-kubectl create configmap vars \
-  --from-literal=var1=value1 \
-  --from-literal=var2=value2 \
-  --from-literal=var3=value3
-kubectl create secret generic passwords \
-  --from-literal=pass1=foo \
-  --from-literal=pass2=bar
+kubectl create configmap vars --from-literal=var1=value1 --from-literal=var2=value2 --from-literal=var3=value3
+kubectl create secret generic passwords --from-literal=pass1=foo --from-literal=pass2=bar
 kubectl create deployment nginx --image=nginx
-kubectl set env deployment nginx \
-  --from=configmap/vars \
-  --keys="var1,var2"
-kubectl set env deployment nginx \
-  --from=secret/passwords \
-  --keys="pass1"
+kubectl set env deployment nginx --from=configmap/vars --keys="var1,var2"
+kubectl set env deployment nginx --from=secret/passwords --keys="pass1"
 ```
 
 ---
@@ -57,16 +44,11 @@ kubectl set env deployment nginx \
 Without `--keys`, `kubectl set env --from` injects **every** entry of the ConfigMap or Secret.
 
 ```bash
-kubectl create configmap vars \
-  --from-literal=var1=value1 \
-  --from-literal=var2=value2
-kubectl create secret generic passwords \
-  --from-literal=pass1=foo
+kubectl create configmap vars --from-literal=var1=value1 --from-literal=var2=value2
+kubectl create secret generic passwords --from-literal=pass1=foo
 kubectl create deployment nginx --image=nginx
-kubectl set env deployment nginx \
-  --from=configmap/vars
-kubectl set env deployment nginx \
-  --from=secret/passwords
+kubectl set env deployment nginx --from=configmap/vars
+kubectl set env deployment nginx --from=secret/passwords
 ```
 
 ---
@@ -108,8 +90,7 @@ kubectl create configmap config --from-file=nginx.conf
 Creates a Secret `passwords` with the key `password`. Mounted at `/etc/passwords` (declarative step in the original example), the container gets `/etc/passwords/password` containing `foobar`.
 
 ```bash
-kubectl create secret generic passwords \
-  --from-literal=password=foobar
+kubectl create secret generic passwords --from-literal=password=foobar
 ```
 
 > ⚠️ **Review:** in the example mounting manifest, `containers:` is indented under the `secret:` volume. Check it before applying.
@@ -122,22 +103,19 @@ Each command loops over the mounted files inside the container and prints each f
 ### 7.1 Pod fields (`downwardAPI` volume at `/pod`)
 **Prerequisite:** the example Deployment mounting `metadata.name`, `namespace`, `uid`, `labels`, `annotations` under `/pod/metadata`.
 ```bash
-kubectl exec nginx-xxxxxxxxxx-yyyyy bash -- -c \
-  'for i in /pod/metadata/*; do echo $i; cat -n $i; echo ; done'
+kubectl exec nginx-xxxxxxxxxx-yyyyy bash -- -c 'for i in /pod/metadata/*; do echo $i; cat -n $i; echo ; done'
 ```
 
 ### 7.2 Container resource fields (`downwardAPI` volume at `/resources`)
 **Prerequisite:** the example Deployment with CPU/memory requests and limits mounted under `/resources`.
 ```bash
-kubectl exec nginx-85d7c97f64-9knh9 bash -- -c \
-  'for i in /resources/*/*; do echo $i; cat -n $i; echo ; done'
+kubectl exec nginx-85d7c97f64-9knh9 bash -- -c 'for i in /resources/*/*; do echo $i; cat -n $i; echo ; done'
 ```
 **Expected result:** `limits/cpu 1000`, `limits/memory 1073741824`, `requests/cpu 500`, `requests/memory 524288000`.
 
 ### 7.3 Mixed sources (`projected` volume at `/config`)
 **Prerequisite:** the example ConfigMap `values` and Deployment with a `projected` volume mixing ConfigMap keys and resource fields in the same directory.
 ```bash
-kubectl exec nginx-7d797b5788-xzw79 bash -- -c \
-  'for i in /config/*/*; do echo $i; cat -n $i; echo ; done'
+kubectl exec nginx-7d797b5788-xzw79 bash -- -c 'for i in /config/*/*; do echo $i; cat -n $i; echo ; done'
 ```
 **Expected result:** `cpu/limits`, `cpu/requests`, `cpu/value`, `memory/limits`, `memory/requests`, `memory/value`.

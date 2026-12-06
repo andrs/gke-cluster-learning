@@ -61,9 +61,7 @@ Another way is to set the `kubernetes.io/change-cause` annotation after the roll
 
 ```bash
 kubectl set image deployment nginx nginx=nginx:1.13
-kubectl annotate deployment nginx \
-  kubernetes.io/change-cause="update to revision 1.13" \
-  --record=false --overwrite=true
+kubectl annotate deployment nginx kubernetes.io/change-cause="update to revision 1.13"  --record=false --overwrite=true
 kubectl rollout history deployment nginx
 ```
 **Expected result:** revision 4 shows `update to revision 1.13`.
@@ -74,9 +72,7 @@ Opens the Deployment in your editor. The original example adds an environment va
 ```bash
 kubectl edit deployment nginx
 kubectl describe pod -l app=nginx
-kubectl annotate deployment nginx \
-  kubernetes.io/change-cause="add FOO environment variable" \
-  --record=false --overwrite=true
+kubectl annotate deployment nginx kubernetes.io/change-cause="add FOO environment variable" --record=false --overwrite=true
 kubectl rollout history deployment nginx
 ```
 **Expected result:** `describe` shows `FOO: bar` under `Environment`; history shows revision 5 `add FOO environment variable`.

@@ -14,8 +14,7 @@ Create a namespace, then make it the default namespace of the current kubeconfig
 
 ```bash
 kubectl create namespace my-ns
-kubectl config set-context \
-   --current --namespace=my-ns
+kubectl config set-context --current --namespace=my-ns
 ```
 **Expected result:** `namespace/my-ns created`, then `Context "..." modified.`
 
@@ -38,7 +37,6 @@ Annotations are metadata attached to a resource, generally meant for tools and K
 **Prerequisite:** a Deployment named `nginx` exists.
 
 ```bash
-kubectl annotate deployments.apps nginx \
-   mytool/mem-size=1G
+kubectl annotate deployments.apps nginx  mytool/mem-size=1G
 ```
 **Expected result:** `deployment.apps/nginx annotated`.

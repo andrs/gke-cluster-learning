@@ -46,8 +46,7 @@ kubectl proxy
 ```
 In **another terminal**, read the kubelet configuration of `worker-0` through the API:
 ```bash
-curl "http://localhost:8001/api/v1/nodes/worker-0/proxy/configz" \
-  | python -m json.tool
+curl "http://localhost:8001/api/v1/nodes/worker-0/proxy/configz" | python -m json.tool
 ```
 **Expected result:** JSON containing `"staticPodPath": "/etc/kubernetes/manifests"`.
 
@@ -88,8 +87,7 @@ Each time a Pod is scheduled on a node, its CPU and memory requests are subtract
 
 ```bash
 kubectl create deployment nginx --image=nginx
-kubectl set resources deployment nginx \
-  --requests=cpu=0.1,memory=1Gi
+kubectl set resources deployment nginx --requests=cpu=0.1,memory=1Gi
 ```
 **Expected result:** `deployment.extensions/nginx resource requirements updated`.
 

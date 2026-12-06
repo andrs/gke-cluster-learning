@@ -26,9 +26,7 @@ kubectl get services
 ### 1.2 Test the Service from another Pod
 Starts a long-running `busybox` Pod named `box` and opens a shell in it:
 ```bash
-kubectl run \
-  --image=busybox box \
-   sh -- -c 'sleep $((10**10))'
+kubectl run --image=busybox box sh -- -c 'sleep $((10**10))'
 kubectl exec -it box sh
 ```
 Inside the `box` container, call the Service by name, then leave:
