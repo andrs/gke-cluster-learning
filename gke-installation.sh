@@ -115,11 +115,11 @@ exists gcloud container clusters describe "${CLUSTER_NAME}" --zone="${ZONE}" || 
   gcloud container clusters create "${CLUSTER_NAME}" \
     --zone="${ZONE}" \
     --release-channel=regular \
-    --num-nodes=2 \
+    --num-nodes=3 \
     --machine-type=e2-standard-2 \
     --image-type=COS_CONTAINERD \
     --disk-type=pd-balanced \
-    --disk-size=100 \
+    --disk-size=50 \
     --network="${NETWORK}" \
     --subnetwork="${SUBNET}" \
     --enable-ip-alias \
